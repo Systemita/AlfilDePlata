@@ -1,0 +1,23 @@
+# Claves y configuración privada
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+
+# Configuración personal de Claude Code
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Windows
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# Temporales y registros
+*.log
+*.tmp
+*.bak
+~$*

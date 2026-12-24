@@ -1,0 +1,6 @@
+# Guarda los archivos de texto con saltos de línea LF en todos los sitios
+* text=auto eol=lf
+
+# Los scripts clásicos de Windows necesitan CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
