@@ -8,8 +8,8 @@ Se trabaja punto por punto: el dueño prueba cada avance, pide cambios y solo se
 |---|---|---|
 | 1 | Base y diseño: entrada, colores y tablero | Hecho |
 | 2 | Acceso con nombre y contraseña, entrada del profesor | Hecho |
-| 3 | Tablero compartido en vivo y publicación en internet | Por aprobar |
-| 4 | Levantar la mano y permiso para mover | Pendiente |
+| 3 | Tablero compartido en vivo y publicación en internet | Hecho |
+| 4 | Levantar la mano y permiso para mover | Por aprobar |
 | 5 | Avatares graciosos de piezas | Pendiente |
 | 6 | Modo problemas: entre todos y contrarreloj | Pendiente |
 | 7 | Modo VS con reglas completas y reloj | Pendiente |
@@ -29,7 +29,10 @@ Se trabaja punto por punto: el dueño prueba cada avance, pide cambios y solo se
 - Todos ven el mismo tablero al instante. Quien llega tarde ve la posición actual.
 - Deshacer y reiniciar son solo del profesor. Cada quien gira su propio tablero.
 - El profesor dibuja flechas y marca casillas que ven todos; se borran con la siguiente jugada.
-- El estudiante levanta la mano y el profesor le da permiso con un clic. Dura 30 segundos, en una variable fácil de cambiar.
+- El estudiante levanta la mano y el profesor le da permiso con un clic. Dura 30 segundos (`SEGUNDOS_PERMISO` en `compartido/ajustes.ts`) y el profesor puede sumar tiempo o quitarlo.
+- Con permiso hace todas las jugadas que quiera, con blancas y negras. Solo mueve un estudiante a la vez, y el profesor siempre puede mover.
+- Las manos se ordenan por llegada. También se puede dar permiso a quien no la levantó.
+- Una jugada ilegal del estudiante se marca en rojo, para su tiempo y bloquea el tablero hasta que el profesor la deshace. No se le muestran las casillas posibles, para que piense.
 
 **Problemas**
 - El profesor pone la posición en FEN y las jugadas correctas. Hay temas: mate en 1, clavada, ataque doble, etc.
@@ -49,7 +52,6 @@ Cada subida a `main` vuelve a publicar la app y corta la clase un momento: no su
 
 ## Supuestos por confirmar al llegar a cada punto
 
-- Tablero de la clase: las jugadas ilegales se marcan en rojo y el profesor puede deshacerlas.
 - Contrarreloj: el profesor pone el límite, el reloj empieza a la vez para todos, se puede reintentar y la tabla muestra tiempo y errores.
 - VS: el tiempo extra es para el rival (2 minutos, en una variable) y las ilegales se cuentan por jugador.
 - VS: cada observador elige qué partida mirar.

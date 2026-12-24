@@ -7,6 +7,7 @@ import {
   type PeticionTablero,
   type Respuesta,
   type Sesion,
+  type TurnoVisible,
 } from '../../compartido/protocolo.ts';
 import { conexionServidor } from './servidor.ts';
 import { conexionVista } from './vista.ts';
@@ -25,6 +26,8 @@ const pase = {
   },
 };
 
+/** `hasta` es el momento en que se acaba, según el reloj de esta pantalla (performance.now). */
+export type TurnoLocal = TurnoVisible & { hasta: number };
 /** Cambia el tablero de la clase y lo muestra ya, sin esperar al servidor. */
 export type CambiarTablero = (peticion: PeticionTablero, anticipado: EstadoTablero) => void;
 export type Pedir = (peticion: Peticion) => Promise<Respuesta>;
@@ -36,6 +39,8 @@ export function useSesion() {
   const [reanudando, setReanudando] = useState(() => pase.leer() !== null);
   const [motivo, setMotivo] = useState('');
   const [tablero, setTablero] = useState<EstadoTablero>(TABLERO_INICIAL);
+  const [turno, setTurno] = useState<TurnoLocal | null>(null);
+  const [mano, setMano] = useState(false);
   const huboCorte = useRef(false);
   const confirmado = useRef<EstadoTablero>(TABLERO_INICIAL);
   const porConfirmar = useRef(0);
@@ -62,6 +67,9 @@ export function useSesion() {
       conexion.escuchar({
         aviso(aviso) {
           if (aviso.tipo === 'estudiantes') setEstudiantes(aviso.lista);
+          else if (aviso.tipo === 'turno') {
+            setTurno(aviso.turno && { ...aviso.turno, hasta: performance.now() + aviso.turno.restanteMs });
+          } else if (aviso.tipo === 'mano') setMano(aviso.levantada);
           else if (aviso.tipo === 'tablero') {
             confirmado.current = aviso.tablero;
             // Con cambios propios en camino se espera, para que el tablero no salte hacia atrás.
@@ -95,5 +103,5 @@ export function useSesion() {
     cerrar('');
   }, [cerrar]);
 
-  return { sesion, tablero, cambiarTablero, estudiantes, conectado, reanudando, motivo, pedir, salir };
+  return { sesion, turno, mano, tablero, cambiarTablero, estudiantes, conectado, reanudando, motivo, pedir, salir };
 }

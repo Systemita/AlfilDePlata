@@ -25,7 +25,12 @@ const crear = () => {
     };
     const mover = (desde: string, hasta: string, numero: number) =>
       pedir({ tipo: 'mover', jugada: { desde, hasta }, numero });
-    return { tablero, mover, avisos, puerta, pedir, lista, entrar, profesor };
+    const turno = () => {
+      const ultimo = avisos.filter((a) => a.tipo === 'turno').at(-1);
+      return ultimo?.tipo === 'turno' ? ultimo.turno : null;
+    };
+    const mano = (levantada = true) => pedir({ tipo: 'mano', levantada });
+    return { turno, mano, tablero, mover, avisos, puerta, pedir, lista, entrar, profesor };
   };
 };
 const pase = (r: { ok: boolean; sesion?: Sesion }) => r.sesion!.pase;
@@ -156,7 +161,7 @@ describe('aula', () => {
     expect(await ana.mover('e2', 'e4', 0)).toMatchObject({ ok: false });
     expect(await ana.pedir({ tipo: 'marcar', marcas: { flechas: [], casillas: ['e4'] } })).toMatchObject({ ok: false });
     expect(await abrir().mover('e2', 'e4', 0)).toMatchObject({ ok: false });
-    expect(profe.tablero()).toEqual({ jugadas: [], marcas: { flechas: [], casillas: [] } });
+    expect(profe.tablero()).toEqual({ jugadas: [], marcas: { flechas: [], casillas: [] }, ilegal: null });
   });
 
   it('rechaza jugadas ilegales, atrasadas o mal formadas y devuelve la posición verdadera', async () => {
@@ -179,5 +184,106 @@ describe('aula', () => {
     expect(await profe.pedir({ tipo: 'marcar', marcas: { flechas: [], casillas: ['z9'] } })).toMatchObject({ ok: false });
     await profe.mover('g1', 'f3', 0);
     expect(ana.tablero()?.marcas).toEqual({ flechas: [], casillas: [] });
+  });
+
+  describe('levantar la mano y permiso', () => {
+    let profe: ReturnType<typeof abrir>, ana: ReturnType<typeof abrir>, luis: ReturnType<typeof abrir>;
+    const permitir = (nombre: string) =>
+      profe.pedir({ tipo: 'darPermiso', id: profe.lista().find((e) => e.nombre === nombre)!.id });
+    beforeEach(async () => {
+      [profe, ana, luis] = [abrir(), abrir(), abrir()];
+      await profe.profesor();
+      await ana.entrar('Ana');
+      await luis.entrar('Luis');
+    });
+
+    it('ordena las manos por llegada y permite bajarlas', async () => {
+      await luis.mano();
+      await ana.mano();
+      await luis.mano();
+      expect(profe.lista().map((e) => [e.nombre, e.mano])).toEqual([['Luis', true], ['Ana', true]]);
+      await luis.mano(false);
+      expect(profe.lista().map((e) => [e.nombre, e.mano])).toEqual([['Ana', true], ['Luis', false]]);
+      expect(luis.avisos.filter((a) => a.tipo === 'mano').at(-1)).toEqual({ tipo: 'mano', levantada: false });
+    });
+
+    it('con permiso puede mover varias veces hasta que se acaba el tiempo', async () => {
+      await ana.mano();
+      expect(await permitir('Ana')).toEqual({ ok: true });
+      expect(ana.turno()).toEqual({ nombre: 'Ana', esTuyo: true, restanteMs: 30_000, pausado: false });
+      expect(luis.turno()).toMatchObject({ nombre: 'Ana', esTuyo: false });
+      expect(profe.lista()[0]).toMatchObject({ nombre: 'Ana', mano: false, mueve: true });
+      expect(await ana.mover('e2', 'e4', 0)).toEqual({ ok: true });
+      expect(await luis.mover('e7', 'e5', 1)).toMatchObject({ ok: false });
+      expect(await profe.mover('e7', 'e5', 1)).toEqual({ ok: true });
+      expect(await ana.pedir({ tipo: 'deshacer' })).toMatchObject({ ok: false });
+      vi.advanceTimersByTime(29_000);
+      expect(await ana.mover('g1', 'f3', 2)).toEqual({ ok: true });
+      vi.advanceTimersByTime(1_000);
+      expect(luis.turno()).toBeNull();
+      expect(await ana.mover('b8', 'c6', 3)).toMatchObject({ ok: false });
+      expect(luis.tablero()?.jugadas).toHaveLength(3);
+    });
+
+    it('solo mueve uno a la vez, y el profesor puede sumar tiempo o quitar el permiso', async () => {
+      await permitir('Ana');
+      vi.advanceTimersByTime(20_000);
+      await permitir('Luis');
+      expect(await ana.mover('e2', 'e4', 0)).toMatchObject({ ok: false });
+      vi.advanceTimersByTime(25_000);
+      await profe.pedir({ tipo: 'masTiempo' });
+      expect(luis.turno()).toMatchObject({ esTuyo: true, restanteMs: 35_000 });
+      vi.advanceTimersByTime(34_000);
+      expect(luis.turno()).not.toBeNull();
+      await profe.pedir({ tipo: 'quitarPermiso' });
+      expect(luis.turno()).toBeNull();
+      expect(await luis.mover('e2', 'e4', 0)).toMatchObject({ ok: false });
+    });
+
+    it('una jugada ilegal queda a la vista y para el tiempo hasta que el profesor la deshace', async () => {
+      await permitir('Ana');
+      vi.advanceTimersByTime(10_000);
+      expect(await ana.mover('e2', 'e5', 0)).toEqual({ ok: true });
+      expect(luis.tablero()).toMatchObject({ jugadas: [], ilegal: { desde: 'e2', hasta: 'e5' } });
+      expect(ana.turno()).toMatchObject({ pausado: true, restanteMs: 20_000 });
+      vi.advanceTimersByTime(60_000);
+      expect(await ana.mover('e2', 'e4', 0)).toMatchObject({ ok: false });
+      expect(await profe.mover('e2', 'e4', 0)).toMatchObject({ ok: false });
+      await profe.pedir({ tipo: 'deshacer' });
+      expect(luis.tablero()?.ilegal).toBeNull();
+      expect(ana.turno()).toMatchObject({ pausado: false, restanteMs: 20_000 });
+      expect(await ana.mover('e2', 'e4', 0)).toEqual({ ok: true });
+      vi.advanceTimersByTime(20_000);
+      expect(ana.turno()).toBeNull();
+    });
+
+    it('no toma por ilegal un toque sobre una pieza propia o del rival, ni las del profesor', async () => {
+      await permitir('Ana');
+      for (const [desde, hasta] of [['e2', 'd2'], ['e7', 'e5'], ['e4', 'e5'], ['e2', 'e2']] as const) {
+        expect(await ana.mover(desde, hasta, 0)).toMatchObject({ ok: false });
+      }
+      expect(await profe.mover('e2', 'e5', 0)).toMatchObject({ ok: false });
+      expect(ana.tablero()?.ilegal).toBeNull();
+    });
+
+    it('el turno sobrevive a un corte y termina si el estudiante sale', async () => {
+      await permitir('Ana');
+      const entrada = await ana.pedir({ tipo: 'mano', levantada: true });
+      expect(entrada.ok).toBe(true);
+      expect(profe.lista().find((e) => e.nombre === 'Ana')).toMatchObject({ mano: false, mueve: true });
+      ana.puerta.cerrar();
+      expect(luis.turno()).toMatchObject({ nombre: 'Ana' });
+      await luis.pedir({ tipo: 'salir' });
+      await profe.pedir({ tipo: 'sacar', id: profe.lista()[0]!.id });
+      expect(profe.turno()).toBeNull();
+    });
+
+    it('un estudiante no puede dar permisos', async () => {
+      const id = profe.lista()[0]!.id;
+      expect(await ana.pedir({ tipo: 'darPermiso', id })).toMatchObject({ ok: false });
+      expect(await ana.pedir({ tipo: 'masTiempo' })).toMatchObject({ ok: false });
+      expect(await ana.pedir({ tipo: 'quitarPermiso' })).toMatchObject({ ok: false });
+      expect(ana.turno()).toBeNull();
+    });
   });
 });

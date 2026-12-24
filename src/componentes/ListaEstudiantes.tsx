@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import type { Estudiante } from '../../compartido/protocolo.ts';
+import { useAvisoSonoro } from '../sonido/useAvisoSonoro.ts';
+import type { Estudiante, Peticion } from '../../compartido/protocolo.ts';
+import { SEGUNDOS_EXTRA } from '../../compartido/ajustes.ts';
 import type { Pedir } from '../conexion/useSesion.ts';
 
 const TIEMPO_PARA_CONFIRMAR_MS = 4000;
@@ -7,6 +9,13 @@ const TIEMPO_PARA_CONFIRMAR_MS = 4000;
 export function ListaEstudiantes({ estudiantes, pedir }: { estudiantes: Estudiante[]; pedir: Pedir }) {
   const [porSacar, setPorSacar] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const manos = estudiantes.filter((e) => e.mano).length;
+  const sonido = useAvisoSonoro(manos);
+
+  async function enviar(peticion: Peticion) {
+    const respuesta = await pedir(peticion);
+    setError(respuesta.ok ? '' : respuesta.error);
+  }
 
   useEffect(() => {
     if (!porSacar) return;
@@ -21,13 +30,20 @@ export function ListaEstudiantes({ estudiantes, pedir }: { estudiantes: Estudian
       return;
     }
     setPorSacar(null);
-    const respuesta = await pedir({ tipo: 'sacar', id });
-    setError(respuesta.ok ? '' : respuesta.error);
+    await enviar({ tipo: 'sacar', id });
   }
 
   return (
     <section>
-      <h2>Estudiantes ({estudiantes.length})</h2>
+      <div className="titulo-estudiantes">
+        <h2>Estudiantes ({estudiantes.length})</h2>
+        <button className="secundario" aria-pressed={sonido.activo} onClick={sonido.alternar}>
+          Sonido: {sonido.activo ? 'sí' : 'no'}
+        </button>
+      </div>
+      <p className="oculto" role="status">
+        {manos > 0 && `Manos levantadas: ${manos}`}
+      </p>
       {error && (
         <p className="aviso" role="alert">
           {error}
@@ -37,12 +53,26 @@ export function ListaEstudiantes({ estudiantes, pedir }: { estudiantes: Estudian
         <p>Todavía no ha entrado nadie. Comparte la contraseña de la clase para que entren.</p>
       ) : (
         <ul className="estudiantes">
-          {estudiantes.map(({ id, nombre, conectado }) => (
-            <li key={id}>
+          {estudiantes.map(({ id, nombre, conectado, mano, mueve }) => (
+            <li key={id} className={mano ? 'con-mano' : undefined}>
               <span>
                 <b>{nombre}</b>
+                {mano && <small>✋ Mano levantada</small>}
+                {mueve && <small>Mueve</small>}
                 {!conectado && <small>Sin conexión</small>}
               </span>
+              {mueve ? (
+                <>
+                  <button onClick={() => enviar({ tipo: 'masTiempo' })}>+{SEGUNDOS_EXTRA} s</button>
+                  <button onClick={() => enviar({ tipo: 'quitarPermiso' })} aria-label={`Quitar permiso a ${nombre}`}>
+                    Quitar permiso
+                  </button>
+                </>
+              ) : (
+                <button onClick={() => enviar({ tipo: 'darPermiso', id })} aria-label={`Dar permiso a ${nombre}`}>
+                  Dar permiso
+                </button>
+              )}
               <button
                 className={porSacar === id ? 'peligro' : 'secundario'}
                 aria-label={porSacar === id ? `Confirmar: sacar a ${nombre}` : `Sacar a ${nombre}`}

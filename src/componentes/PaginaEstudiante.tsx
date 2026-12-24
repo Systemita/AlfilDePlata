@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react';
-import { estadoDe, reproducir } from '../../compartido/partida.ts';
-import type { EstadoTablero } from '../../compartido/protocolo.ts';
+import { reproducir } from '../../compartido/partida.ts';
+import { SIN_MARCAS, type EstadoTablero, type Jugada } from '../../compartido/protocolo.ts';
+import type { CambiarTablero, Pedir, TurnoLocal } from '../conexion/useSesion.ts';
+import { AvisoTurno } from './AvisoTurno.tsx';
+import { Estado } from './Estado.tsx';
 import { ListaJugadas } from './ListaJugadas.tsx';
 import { Marco } from './Marco.tsx';
 import { Tablero } from './Tablero.tsx';
@@ -8,24 +11,61 @@ import { Tablero } from './Tablero.tsx';
 interface Props {
   nombre: string;
   tablero: EstadoTablero;
+  turno: TurnoLocal | null;
+  mano: boolean;
+  conectado: boolean;
+  cambiarTablero: CambiarTablero;
+  pedir: Pedir;
   alSalir: () => void;
 }
 
-export function PaginaEstudiante({ nombre, tablero, alSalir }: Props) {
+export function PaginaEstudiante({ nombre, tablero, turno, mano, conectado, cambiarTablero, pedir, alSalir }: Props) {
+  const { jugadas, marcas, ilegal } = tablero;
   const [girado, setGirado] = useState(false);
-  const juego = useMemo(() => reproducir(tablero.jugadas), [tablero.jugadas]);
+  const juego = useMemo(() => reproducir(jugadas), [jugadas]);
+  const meToca = turno?.esTuyo === true;
+
+  function mover(jugada: Jugada, legal: boolean) {
+    cambiarTablero(
+      { tipo: 'mover', jugada, numero: jugadas.length },
+      legal
+        ? { jugadas: [...jugadas, jugada], marcas: SIN_MARCAS, ilegal: null }
+        : { jugadas, marcas: SIN_MARCAS, ilegal: jugada },
+    );
+  }
+
   return (
     <Marco quien={nombre} alSalir={alSalir}>
       <h1 className="oculto">Tablero de la clase</h1>
-      <Tablero juego={juego} ultima={tablero.jugadas.at(-1)} marcas={tablero.marcas} girado={girado} />
+      <Tablero
+        juego={juego}
+        ultima={jugadas.at(-1)}
+        marcas={marcas}
+        ilegal={ilegal}
+        girado={girado}
+        alMover={meToca && conectado ? mover : undefined}
+        admiteIlegales
+      />
       <aside>
-        <p className="estado" role="status">
-          {estadoDe(juego)}
-        </p>
+        <Estado juego={juego} ilegal={ilegal} />
+        {ilegal && <p>El profesor la va a explicar y luego la deshará.</p>}
+        <AvisoTurno turno={turno} />
         <div className="controles">
-          <button onClick={() => setGirado((g) => !g)}>Girar tablero</button>
+          {!meToca && (
+            <button
+              className="principal"
+              aria-pressed={mano}
+              disabled={!conectado}
+              onClick={() => void pedir({ tipo: 'mano', levantada: !mano })}
+            >
+              {mano ? '✋ Bajar la mano' : 'Levantar la mano'}
+            </button>
+          )}
+          <button className="secundario" onClick={() => setGirado((g) => !g)}>
+            Girar tablero
+          </button>
         </div>
-        <ListaJugadas juego={juego} ayuda="El profesor mueve las piezas y aquí verás cada jugada." />
+        <ListaJugadas juego={juego} ayuda="Aquí aparecerán las jugadas. Para mover, levanta la mano." />
       </aside>
     </Marco>
   );

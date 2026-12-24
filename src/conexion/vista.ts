@@ -20,6 +20,7 @@ export function conexionVista(): Conexion {
     for (const nombre of ESTUDIANTES_EJEMPLO) {
       const estudiante = aula.abrir(() => {});
       await estudiante.pedir({ tipo: 'entrar', nombre, clave: CLAVES_EJEMPLO.clase });
+      if (nombre === 'Carlos') await estudiante.pedir({ tipo: 'mano', levantada: true });
     }
   })();
   return {

@@ -2,7 +2,7 @@ import { useState, type CSSProperties } from 'react';
 import type { Chess } from 'chess.js';
 import { Chessboard, defaultArrowOptions, defaultPieces } from 'react-chessboard';
 import fondoTablero from '../assets/tablero-verde.webp';
-import { destinosLegales } from '../../compartido/partida.ts';
+import { destinosLegales, esIlegalMostrable } from '../../compartido/partida.ts';
 import { SIN_MARCAS, type Jugada, type Marcas, type PiezaCoronacion } from '../../compartido/protocolo.ts';
 
 const COLOR_MARCA = '#f07800';
@@ -19,7 +19,11 @@ interface Props {
   ultima?: Jugada;
   girado: boolean;
   /** Sin esto, el tablero es solo para mirar. */
-  alMover?: (jugada: Jugada) => void;
+  alMover?: (jugada: Jugada, legal: boolean) => void;
+  /** Deja hacer jugadas ilegales y no muestra las casillas posibles, para que el estudiante piense. */
+  admiteIlegales?: boolean;
+  /** Jugada ilegal a la vista. */
+  ilegal?: Jugada | null;
   marcas?: Marcas;
   /** Recibe la casilla inicial y la final; si son la misma, se marca la casilla. */
   alDibujar?: (desde: string, hasta: string) => void;
@@ -27,7 +31,30 @@ interface Props {
   dibujando?: boolean;
 }
 
-export function Tablero({ juego, ultima, girado, alMover, marcas = SIN_MARCAS, alDibujar, dibujando = false }: Props) {
+/** Las piezas como quedan tras una jugada que las reglas no permiten. */
+function posicionConIlegal(juego: Chess, { desde, hasta }: Jugada) {
+  const piezas: Record<string, { pieceType: string }> = {};
+  for (const casilla of juego.board().flat()) {
+    if (casilla) piezas[casilla.square] = { pieceType: `${casilla.color}${casilla.type.toUpperCase()}` };
+  }
+  const movida = piezas[desde];
+  delete piezas[desde];
+  if (movida) piezas[hasta] = movida;
+  return piezas;
+}
+
+export function Tablero({
+  juego,
+  ultima,
+  girado,
+  alMover,
+  admiteIlegales = false,
+  ilegal = null,
+  marcas = SIN_MARCAS,
+  alDibujar,
+  dibujando = false,
+}: Props) {
+  const [clavePosicion, setClavePosicion] = useState('');
   const [elegida, setElegida] = useState<string | null>(null);
   const [coronando, setCoronando] = useState<Jugada | null>(null);
   const [inicioDibujo, setInicioDibujo] = useState<string | null>(null);
@@ -37,18 +64,30 @@ export function Tablero({ juego, ultima, girado, alMover, marcas = SIN_MARCAS, a
     setElegida(null);
     setInicioDibujo(null);
   }
-  const bloqueado = !alMover || juego.isGameOver();
-  const destinos = elegida && !bloqueado ? destinosLegales(juego, elegida) : [];
+  const bloqueado = !alMover || ilegal !== null || juego.isGameOver();
+  // Si cambia la posición o el permiso, se olvida lo que estaba a medio hacer.
+  const clave = `${juego.fen()} ${bloqueado}`;
+  if (clave !== clavePosicion) {
+    setClavePosicion(clave);
+    setElegida(null);
+    setCoronando(null);
+  }
+  const destinos = elegida && !bloqueado && !admiteIlegales ? destinosLegales(juego, elegida) : [];
 
   function intentar(desde: string, hasta: string): boolean {
     const opciones = bloqueado ? [] : destinosLegales(juego, desde).filter((m) => m.to === hasta);
-    if (opciones.length === 0) return false;
+    if (opciones.length === 0) {
+      if (bloqueado || !admiteIlegales || !esIlegalMostrable(juego, { desde, hasta })) return false;
+      setElegida(null);
+      alMover?.({ desde, hasta }, false);
+      return true;
+    }
     setElegida(null);
     if (opciones.some((m) => m.promotion)) {
       setCoronando({ desde, hasta });
       return false;
     }
-    alMover?.({ desde, hasta });
+    alMover?.({ desde, hasta }, true);
     return true;
   }
 
@@ -80,6 +119,9 @@ export function Tablero({ juego, ultima, girado, alMover, marcas = SIN_MARCAS, a
     };
   }
 
+  if (ilegal) {
+    for (const casilla of [ilegal.desde, ilegal.hasta]) estilos[casilla] = { background: 'rgb(214 0 28 / 75%)' };
+  }
   for (const casilla of marcas.casillas) {
     estilos[casilla] = { ...estilos[casilla], boxShadow: `inset 0 0 0 5px ${COLOR_MARCA}` };
   }
@@ -90,7 +132,7 @@ export function Tablero({ juego, ultima, girado, alMover, marcas = SIN_MARCAS, a
       <Chessboard
         options={{
           id: 'clase',
-          position: juego.fen(),
+          position: ilegal ? posicionConIlegal(juego, ilegal) : juego.fen(),
           boardOrientation: girado ? 'black' : 'white',
           squareStyles: estilos,
           // La imagen trae las 64 casillas dibujadas; sirve igual con el tablero girado.
@@ -135,7 +177,7 @@ export function Tablero({ juego, ultima, girado, alMover, marcas = SIN_MARCAS, a
                   autoFocus={pieza === 'q'}
                   onClick={() => {
                     setCoronando(null);
-                    alMover?.({ ...coronando, corona: pieza });
+                    alMover?.({ ...coronando, corona: pieza }, true);
                   }}
                 >
                   <Dibujo />

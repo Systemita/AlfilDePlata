@@ -56,19 +56,26 @@ form .aviso { min-height: 24px; margin-block: 6px 10px; }
 .alumno { margin-left: auto; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .clase header button { flex: none; }
 .clase header button:hover { background: var(--fondo); }
-.clase main { flex: 1; display: grid; grid-template-columns: minmax(0, calc(100dvh - 120px)) minmax(250px, 340px); justify-content: center; align-items: start; gap: 24px; padding: 24px max(16px, 2.5vw); }
+.clase main { flex: 1; display: grid; grid-template-columns: minmax(0, calc(100dvh - 120px)) minmax(290px, 400px); justify-content: center; align-items: start; gap: 24px; padding: 24px max(16px, 2.5vw); }
 .tablero { position: relative; width: 100%; border: 10px solid #5a3014; border-radius: 10px; background: #5a3014; box-shadow: inset 0 0 0 2px #c98f52, 0 6px 18px rgb(0 0 0 / 25%); touch-action: manipulation; }
 .clase aside { align-self: stretch; display: flex; flex-direction: column; gap: 14px; padding: 20px; border: 1px solid var(--linea); border-radius: 10px; }
 .clase aside section { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--linea); }
 .estado { font: 700 24px/1.15 var(--titulo); }
+.estado.ilegal { color: var(--error); }
+.turno { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 8px; background: var(--suave); font-weight: 700; }
+.turno.tuyo { background: var(--texto); color: #fff; font-size: 18px; }
+.turno b { flex: none; font-size: 22px; font-variant-numeric: tabular-nums; }
 .controles { display: flex; flex-wrap: wrap; gap: 8px; }
 .controles button { flex: 1 1 auto; }
 .clase h2 { font-size: 20px; }
 .estudiantes { list-style: none; max-height: 300px; overflow-y: auto; }
-.estudiantes li { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--linea); }
+.titulo-estudiantes { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.clase aside .secundario[aria-pressed] { background: var(--fondo); color: var(--verde); font-size: 14px; }
+.estudiantes li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; border-bottom: 1px solid var(--linea); }
 .estudiantes li:last-child { border: 0; }
-.estudiantes span { flex: 1; display: grid; line-height: 1.25; overflow-wrap: anywhere; }
-.estudiantes button { flex: none; }
+.estudiantes .con-mano { background: #fff3bf; }
+.estudiantes span { flex: 1 1 64px; display: grid; line-height: 1.25; overflow-wrap: anywhere; }
+.estudiantes button { flex: none; padding-inline: 10px; font-size: 14px; }
 .claves summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
 .claves summary::before { content: '+'; width: 24px; font-size: 20px; }
 .claves details[open] summary::before { content: '−'; }
@@ -97,5 +104,6 @@ form .aviso { min-height: 24px; margin-block: 6px 10px; }
   .clase main { grid-template-columns: minmax(0, max(420px, 100dvh - 330px)); gap: 12px; padding: 8px; align-content: start; }
   .tablero { border-width: 5px; }
   .clase aside { padding: 14px; }
+  .estudiantes { max-height: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

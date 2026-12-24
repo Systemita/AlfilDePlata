@@ -1,6 +1,8 @@
 // Reglas de la clase: quién entra, quién está y qué puede hacer cada uno.
 // No depende de Node ni del navegador: la usan el servidor y la vista previa.
+import { SEGUNDOS_EXTRA, SEGUNDOS_PERMISO } from './ajustes.ts';
 import { TableroClase } from './tableroClase.ts';
+import { Turno } from './turno.ts';
 import {
   LARGO_MAXIMO_CLAVE,
   LARGO_MAXIMO_NOMBRE,
@@ -28,6 +30,8 @@ interface Persona {
   nombre: string;
   puerta: Puerta | null;
   retiro?: ReturnType<typeof setTimeout>;
+  /** Orden en que levantó la mano; null si la tiene abajo. */
+  mano: number | null;
 }
 
 const error = (texto: string): Respuesta => ({ ok: false, error: texto });
@@ -40,6 +44,8 @@ export class Aula {
   private readonly espera: typeof ESPERA_RECONEXION_MS;
   private readonly personas = new Map<string, Persona>();
   private readonly tablero = new TableroClase();
+  private turno: { persona: Persona; reloj: Turno } | null = null;
+  private manosLevantadas = 0;
 
   constructor(claves: Claves, espera = ESPERA_RECONEXION_MS) {
     this.claves = claves;
@@ -66,6 +72,19 @@ export class Aula {
         return this.sacar(puerta, peticion.id);
       case 'cambiarClave':
         return this.cambiarClave(puerta, peticion.cual, peticion.actual, peticion.nueva);
+      case 'mano':
+        return this.levantarMano(puerta, peticion.levantada);
+      case 'darPermiso':
+        return this.darPermiso(puerta, peticion.id);
+      case 'quitarPermiso':
+        if (puerta.persona?.papel !== 'profesor') return error('Solo el profesor puede hacer esto.');
+        this.terminarTurno();
+        return { ok: true };
+      case 'masTiempo':
+        if (puerta.persona?.papel !== 'profesor') return error('Solo el profesor puede hacer esto.');
+        this.turno?.reloj.sumar(SEGUNDOS_EXTRA * 1000);
+        this.avisarTurno();
+        return { ok: true };
       case 'mover':
       case 'deshacer':
       case 'reiniciar':
@@ -112,11 +131,11 @@ export class Aula {
   private admitir(puerta: Puerta, papel: Persona['papel'], nombre: string): Respuesta {
     if (puerta.cerrada) return error('Se perdió la conexión.');
     if (puerta.persona) this.retirar(puerta.persona);
-    const persona: Persona = { id: crypto.randomUUID(), pase: crypto.randomUUID(), papel, nombre, puerta };
+    const persona: Persona = { id: crypto.randomUUID(), pase: crypto.randomUUID(), papel, nombre, puerta, mano: null };
     puerta.persona = persona;
     this.personas.set(persona.id, persona);
     this.avisarLista();
-    this.mostrarTablero(puerta);
+    this.ponerAlDia(puerta);
     return { ok: true, sesion: this.sesionDe(persona) };
   }
 
@@ -129,21 +148,99 @@ export class Aula {
     persona.puerta = puerta;
     puerta.persona = persona;
     this.avisarLista();
-    this.mostrarTablero(puerta);
+    this.ponerAlDia(puerta);
     return { ok: true, sesion: this.sesionDe(persona) };
   }
 
   private cambiarTablero(puerta: Puerta, peticion: PeticionTablero): Respuesta {
-    // Punto 4 del plan: aquí también podrá mover el estudiante con permiso.
-    if (puerta.persona?.papel !== 'profesor') return error('Solo el profesor puede mover en este momento.');
-    const problema = this.tablero.cambiar(peticion);
+    const persona = puerta.persona;
+    if (!persona) return error('Primero hay que entrar a la clase.');
+    const esProfesor = persona.papel === 'profesor';
+    const puedeMover = peticion.tipo === 'mover' && this.turno?.persona === persona;
+    const problema =
+      esProfesor || puedeMover
+        ? this.tablero.cambiar(peticion, !esProfesor)
+        : 'Levanta la mano y espera el permiso del profesor para mover.';
     if (problema) {
       // Su pantalla pudo adelantarse: se le devuelve la posición verdadera.
       this.mostrarTablero(puerta);
       return error(problema);
     }
-    for (const persona of this.personas.values()) if (persona.puerta) this.mostrarTablero(persona.puerta);
+    for (const { puerta: otra } of this.personas.values()) if (otra) this.mostrarTablero(otra);
+    this.ajustarReloj();
     return { ok: true };
+  }
+
+  private levantarMano(puerta: Puerta, levantada: unknown): Respuesta {
+    const persona = puerta.persona;
+    if (persona?.papel !== 'estudiante') return error('Solo los estudiantes levantan la mano.');
+    if (levantada !== true) persona.mano = null;
+    else if (this.turno?.persona !== persona) persona.mano ??= ++this.manosLevantadas;
+    this.avisarMano(persona);
+    this.avisarLista();
+    return { ok: true };
+  }
+
+  private darPermiso(puerta: Puerta, id: unknown): Respuesta {
+    if (puerta.persona?.papel !== 'profesor') return error('Solo el profesor puede hacer esto.');
+    const persona = this.de('estudiante').find((p) => p.id === id);
+    if (!persona) return error('Ese estudiante ya no está en la clase.');
+    this.turno?.reloj.pausar();
+    this.turno = { persona, reloj: new Turno(SEGUNDOS_PERMISO * 1000, () => this.terminarTurno()) };
+    persona.mano = null;
+    this.avisarMano(persona);
+    if (!this.tablero.detenido) this.turno.reloj.correr();
+    this.avisarTurno();
+    this.avisarLista();
+    return { ok: true };
+  }
+
+  private terminarTurno() {
+    if (!this.turno) return;
+    this.turno.reloj.pausar();
+    this.turno = null;
+    this.avisarTurno();
+    this.avisarLista();
+  }
+
+  /** El tiempo se detiene mientras haya una jugada ilegal a la vista. */
+  private ajustarReloj() {
+    const reloj = this.turno?.reloj;
+    if (!reloj || reloj.pausado === this.tablero.detenido) return;
+    if (this.tablero.detenido) reloj.pausar();
+    else reloj.correr();
+    this.avisarTurno();
+  }
+
+  private avisarTurno() {
+    for (const { puerta } of this.personas.values()) if (puerta) this.mostrarTurno(puerta);
+  }
+
+  private mostrarTurno(puerta: Puerta) {
+    const { persona, reloj } = this.turno ?? {};
+    puerta.avisar({
+      tipo: 'turno',
+      turno:
+        persona && reloj
+          ? {
+              nombre: persona.nombre,
+              esTuyo: puerta.persona === persona,
+              restanteMs: reloj.restante,
+              pausado: reloj.pausado,
+            }
+          : null,
+    });
+  }
+
+  private avisarMano(persona: Persona) {
+    persona.puerta?.avisar({ tipo: 'mano', levantada: persona.mano !== null });
+  }
+
+  /** Lo que necesita ver quien acaba de entrar o de volver. */
+  private ponerAlDia(puerta: Puerta) {
+    this.mostrarTablero(puerta);
+    this.mostrarTurno(puerta);
+    if (puerta.persona) this.avisarMano(puerta.persona);
   }
 
   private mostrarTablero(puerta: Puerta) {
@@ -194,6 +291,7 @@ export class Aula {
 
   private retirar(persona: Persona) {
     clearTimeout(persona.retiro);
+    if (this.turno?.persona === persona) this.terminarTurno();
     if (persona.puerta) persona.puerta.persona = null;
     persona.puerta = null;
     this.personas.delete(persona.id);
@@ -209,7 +307,16 @@ export class Aula {
   }
 
   private avisarLista() {
-    const lista = this.de('estudiante').map((p) => ({ id: p.id, nombre: p.nombre, conectado: p.puerta !== null }));
+    // Primero las manos levantadas, en orden de llegada; después el resto, como entraron.
+    const lista = this.de('estudiante')
+      .sort((a, b) => (a.mano ?? Infinity) - (b.mano ?? Infinity) || 0)
+      .map((p) => ({
+        id: p.id,
+        nombre: p.nombre,
+        conectado: p.puerta !== null,
+        mano: p.mano !== null,
+        mueve: this.turno?.persona === p,
+      }));
     for (const { puerta } of this.de('profesor')) puerta?.avisar({ tipo: 'estudiantes', lista });
   }
 }

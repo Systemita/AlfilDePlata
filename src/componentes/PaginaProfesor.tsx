@@ -1,15 +1,18 @@
 import { useMemo, useState } from 'react';
-import { estadoDe, reproducir } from '../../compartido/partida.ts';
+import { reproducir } from '../../compartido/partida.ts';
 import {
   MAXIMO_FLECHAS,
   SIN_MARCAS,
+  TABLERO_INICIAL,
   type EstadoTablero,
   type Estudiante,
   type Jugada,
   type Marcas,
 } from '../../compartido/protocolo.ts';
-import type { CambiarTablero, Pedir } from '../conexion/useSesion.ts';
+import type { CambiarTablero, Pedir, TurnoLocal } from '../conexion/useSesion.ts';
+import { AvisoTurno } from './AvisoTurno.tsx';
 import { CambiarClaves } from './CambiarClaves.tsx';
+import { Estado } from './Estado.tsx';
 import { ListaEstudiantes } from './ListaEstudiantes.tsx';
 import { ListaJugadas } from './ListaJugadas.tsx';
 import { Marco } from './Marco.tsx';
@@ -17,6 +20,7 @@ import { Tablero } from './Tablero.tsx';
 
 interface Props {
   tablero: EstadoTablero;
+  turno: TurnoLocal | null;
   cambiarTablero: CambiarTablero;
   conectado: boolean;
   estudiantes: Estudiante[];
@@ -24,8 +28,8 @@ interface Props {
   alSalir: () => void;
 }
 
-export function PaginaProfesor({ tablero, cambiarTablero, conectado, estudiantes, pedir, alSalir }: Props) {
-  const { jugadas, marcas } = tablero;
+export function PaginaProfesor({ tablero, turno, cambiarTablero, conectado, estudiantes, pedir, alSalir }: Props) {
+  const { jugadas, marcas, ilegal } = tablero;
   const [girado, setGirado] = useState(false);
   const [dibujando, setDibujando] = useState(false);
   const juego = useMemo(() => reproducir(jugadas), [jugadas]);
@@ -33,11 +37,11 @@ export function PaginaProfesor({ tablero, cambiarTablero, conectado, estudiantes
   function mover(jugada: Jugada) {
     cambiarTablero(
       { tipo: 'mover', jugada, numero: jugadas.length },
-      { jugadas: [...jugadas, jugada], marcas: SIN_MARCAS },
+      { jugadas: [...jugadas, jugada], marcas: SIN_MARCAS, ilegal: null },
     );
   }
   function marcar(nuevas: Marcas) {
-    cambiarTablero({ tipo: 'marcar', marcas: nuevas }, { jugadas, marcas: nuevas });
+    cambiarTablero({ tipo: 'marcar', marcas: nuevas }, { jugadas, marcas: nuevas, ilegal });
   }
   /** Repetir la misma flecha o casilla la borra. */
   function dibujar(desde: string, hasta: string) {
@@ -54,7 +58,7 @@ export function PaginaProfesor({ tablero, cambiarTablero, conectado, estudiantes
     });
   }
 
-  const sinJugadas = jugadas.length === 0 || !conectado;
+  const sinCambios = (jugadas.length === 0 && !ilegal) || !conectado;
   return (
     <Marco quien="Profesor" alSalir={alSalir}>
       <h1 className="oculto">Página del profesor</h1>
@@ -62,30 +66,36 @@ export function PaginaProfesor({ tablero, cambiarTablero, conectado, estudiantes
         juego={juego}
         ultima={jugadas.at(-1)}
         marcas={marcas}
+        ilegal={ilegal}
         girado={girado}
         dibujando={dibujando}
         alMover={conectado ? mover : undefined}
         alDibujar={conectado ? dibujar : undefined}
       />
       <aside>
-        <p className="estado" role="status">
-          {estadoDe(juego)}
-        </p>
+        <Estado juego={juego} ilegal={ilegal} />
+        <AvisoTurno turno={turno} />
         <div className="controles">
           <button
-            disabled={sinJugadas}
-            onClick={() => cambiarTablero({ tipo: 'deshacer' }, { jugadas: jugadas.slice(0, -1), marcas: SIN_MARCAS })}
+            disabled={sinCambios}
+            onClick={() =>
+              cambiarTablero(
+                { tipo: 'deshacer' },
+                { jugadas: ilegal ? jugadas : jugadas.slice(0, -1), marcas: SIN_MARCAS, ilegal: null },
+              )
+            }
           >
-            Deshacer
+            {ilegal ? 'Deshacer la ilegal' : 'Deshacer'}
           </button>
           <button onClick={() => setGirado((g) => !g)}>Girar tablero</button>
           <button
-            disabled={sinJugadas}
-            onClick={() => cambiarTablero({ tipo: 'reiniciar' }, { jugadas: [], marcas: SIN_MARCAS })}
+            disabled={sinCambios}
+            onClick={() => cambiarTablero({ tipo: 'reiniciar' }, TABLERO_INICIAL)}
           >
             Reiniciar
           </button>
         </div>
+        <ListaEstudiantes estudiantes={estudiantes} pedir={pedir} />
         <section>
           <h2>Flechas</h2>
           <div className="controles">
@@ -105,7 +115,6 @@ export function PaginaProfesor({ tablero, cambiarTablero, conectado, estudiantes
               : 'En computadora también puedes arrastrar con el botón derecho del ratón.'}
           </p>
         </section>
-        <ListaEstudiantes estudiantes={estudiantes} pedir={pedir} />
         <ListaJugadas juego={juego} ayuda="Arrastra una pieza, o tócala y luego toca la casilla de destino." />
         <CambiarClaves pedir={pedir} />
       </aside>

@@ -19,6 +19,17 @@ export function destinosLegales(juego: Chess, casilla: string) {
   return juego.moves({ square: casilla as Square, verbose: true });
 }
 
+/**
+ * Una jugada ilegal que vale la pena mostrar: mueve una pieza de quien juega a otra casilla
+ * que no ocupa una pieza propia. Lo demás se toma como un toque por accidente.
+ */
+export function esIlegalMostrable(juego: Chess, { desde, hasta }: Jugada): boolean {
+  const turno = juego.turn();
+  return (
+    desde !== hasta && juego.get(desde as Square)?.color === turno && juego.get(hasta as Square)?.color !== turno
+  );
+}
+
 export function estadoDe(juego: Chess): string {
   const turno = juego.turn() === 'w' ? 'blancas' : 'negras';
   if (juego.isCheckmate()) return `Jaque mate. Ganan las ${turno === 'blancas' ? 'negras' : 'blancas'}.`;

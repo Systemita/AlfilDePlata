@@ -1,5 +1,5 @@
 import type { Chess } from 'chess.js';
-import { aplicar, reproducir } from './partida.ts';
+import { aplicar, esIlegalMostrable, reproducir } from './partida.ts';
 import {
   MAXIMO_FLECHAS,
   SIN_MARCAS,
@@ -32,35 +32,51 @@ export class TableroClase {
   private juego: Chess = reproducir([]);
   private jugadas: Jugada[] = [];
   private marcas: Marcas = SIN_MARCAS;
+  private ilegal: Jugada | null = null;
 
   get estado(): EstadoTablero {
-    return { jugadas: [...this.jugadas], marcas: this.marcas };
+    return { jugadas: [...this.jugadas], marcas: this.marcas, ilegal: this.ilegal };
   }
 
-  /** Aplica el cambio, o devuelve por qué no se puede. */
-  cambiar(peticion: PeticionTablero): string | null {
+  get detenido() {
+    return this.ilegal !== null;
+  }
+
+  /**
+   * Aplica el cambio, o devuelve por qué no se puede.
+   * Con `muestraIlegales`, una jugada ilegal queda a la vista y detiene el tablero hasta deshacerla.
+   */
+  cambiar(peticion: PeticionTablero, muestraIlegales = false): string | null {
     switch (peticion.tipo) {
       case 'mover': {
         const jugada = leerJugada(peticion.jugada);
         if (!jugada) return 'Jugada no válida.';
         if (peticion.numero !== this.jugadas.length) return 'La posición cambió. Vuelve a mover.';
+        if (this.ilegal) return 'Hay una jugada ilegal en el tablero. Primero hay que deshacerla.';
         if (this.juego.isGameOver()) return 'La partida ya terminó.';
         try {
           aplicar(this.juego, jugada);
         } catch {
-          return 'Esa jugada no es legal.';
+          if (!muestraIlegales || !esIlegalMostrable(this.juego, jugada)) return 'Esa jugada no es legal.';
+          this.ilegal = jugada;
+          this.marcas = SIN_MARCAS;
+          return null;
         }
         this.jugadas.push(jugada);
         this.marcas = SIN_MARCAS;
         return null;
       }
       case 'deshacer':
-        this.jugadas.pop();
-        this.juego.undo();
+        if (this.ilegal) this.ilegal = null;
+        else {
+          this.jugadas.pop();
+          this.juego.undo();
+        }
         this.marcas = SIN_MARCAS;
         return null;
       case 'reiniciar':
         this.jugadas = [];
+        this.ilegal = null;
         this.juego = reproducir([]);
         this.marcas = SIN_MARCAS;
         return null;
