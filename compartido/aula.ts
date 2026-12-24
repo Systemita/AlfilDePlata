@@ -1,5 +1,6 @@
 // Reglas de la clase: quién entra, quién está y qué puede hacer cada uno.
 // No depende de Node ni del navegador: la usan el servidor y la vista previa.
+import { TableroClase } from './tableroClase.ts';
 import {
   LARGO_MAXIMO_CLAVE,
   LARGO_MAXIMO_NOMBRE,
@@ -7,6 +8,7 @@ import {
   type Aviso,
   type CualClave,
   type Peticion,
+  type PeticionTablero,
   type Respuesta,
   type Sesion,
 } from './protocolo.ts';
@@ -37,6 +39,7 @@ export class Aula {
   private readonly claves: Claves;
   private readonly espera: typeof ESPERA_RECONEXION_MS;
   private readonly personas = new Map<string, Persona>();
+  private readonly tablero = new TableroClase();
 
   constructor(claves: Claves, espera = ESPERA_RECONEXION_MS) {
     this.claves = claves;
@@ -63,6 +66,11 @@ export class Aula {
         return this.sacar(puerta, peticion.id);
       case 'cambiarClave':
         return this.cambiarClave(puerta, peticion.cual, peticion.actual, peticion.nueva);
+      case 'mover':
+      case 'deshacer':
+      case 'reiniciar':
+      case 'marcar':
+        return this.cambiarTablero(puerta, peticion);
       default:
         return error('Petición desconocida.');
     }
@@ -108,6 +116,7 @@ export class Aula {
     puerta.persona = persona;
     this.personas.set(persona.id, persona);
     this.avisarLista();
+    this.mostrarTablero(puerta);
     return { ok: true, sesion: this.sesionDe(persona) };
   }
 
@@ -120,7 +129,25 @@ export class Aula {
     persona.puerta = puerta;
     puerta.persona = persona;
     this.avisarLista();
+    this.mostrarTablero(puerta);
     return { ok: true, sesion: this.sesionDe(persona) };
+  }
+
+  private cambiarTablero(puerta: Puerta, peticion: PeticionTablero): Respuesta {
+    // Punto 4 del plan: aquí también podrá mover el estudiante con permiso.
+    if (puerta.persona?.papel !== 'profesor') return error('Solo el profesor puede mover en este momento.');
+    const problema = this.tablero.cambiar(peticion);
+    if (problema) {
+      // Su pantalla pudo adelantarse: se le devuelve la posición verdadera.
+      this.mostrarTablero(puerta);
+      return error(problema);
+    }
+    for (const persona of this.personas.values()) if (persona.puerta) this.mostrarTablero(persona.puerta);
+    return { ok: true };
+  }
+
+  private mostrarTablero(puerta: Puerta) {
+    puerta.avisar({ tipo: 'tablero', tablero: this.tablero.estado });
   }
 
   private sacar(puerta: Puerta, id: unknown): Respuesta {

@@ -1,8 +1,11 @@
 import { useState, type CSSProperties } from 'react';
 import type { Chess } from 'chess.js';
-import { Chessboard, defaultPieces } from 'react-chessboard';
+import { Chessboard, defaultArrowOptions, defaultPieces } from 'react-chessboard';
 import fondoTablero from '../assets/tablero-verde.webp';
-import { destinosLegales, type Jugada, type PiezaCoronacion } from '../partida/partida.ts';
+import { destinosLegales } from '../../compartido/partida.ts';
+import { SIN_MARCAS, type Jugada, type Marcas, type PiezaCoronacion } from '../../compartido/protocolo.ts';
+
+const COLOR_MARCA = '#f07800';
 
 const CORONACIONES: { pieza: PiezaCoronacion; nombre: string }[] = [
   { pieza: 'q', nombre: 'Dama' },
@@ -15,29 +18,48 @@ interface Props {
   juego: Chess;
   ultima?: Jugada;
   girado: boolean;
-  alMover: (jugada: Jugada) => void;
+  /** Sin esto, el tablero es solo para mirar. */
+  alMover?: (jugada: Jugada) => void;
+  marcas?: Marcas;
+  /** Recibe la casilla inicial y la final; si son la misma, se marca la casilla. */
+  alDibujar?: (desde: string, hasta: string) => void;
+  /** Con el modo dibujo activo, tocar casillas dibuja en vez de mover. */
+  dibujando?: boolean;
 }
 
-export function Tablero({ juego, ultima, girado, alMover }: Props) {
+export function Tablero({ juego, ultima, girado, alMover, marcas = SIN_MARCAS, alDibujar, dibujando = false }: Props) {
   const [elegida, setElegida] = useState<string | null>(null);
   const [coronando, setCoronando] = useState<Jugada | null>(null);
-  const terminada = juego.isGameOver();
-  const destinos = elegida && !terminada ? destinosLegales(juego, elegida) : [];
+  const [inicioDibujo, setInicioDibujo] = useState<string | null>(null);
+  const [eraDibujando, setEraDibujando] = useState(dibujando);
+  if (eraDibujando !== dibujando) {
+    setEraDibujando(dibujando);
+    setElegida(null);
+    setInicioDibujo(null);
+  }
+  const bloqueado = !alMover || juego.isGameOver();
+  const destinos = elegida && !bloqueado ? destinosLegales(juego, elegida) : [];
 
   function intentar(desde: string, hasta: string): boolean {
-    const opciones = terminada ? [] : destinosLegales(juego, desde).filter((m) => m.to === hasta);
+    const opciones = bloqueado ? [] : destinosLegales(juego, desde).filter((m) => m.to === hasta);
     if (opciones.length === 0) return false;
     setElegida(null);
     if (opciones.some((m) => m.promotion)) {
       setCoronando({ desde, hasta });
       return false;
     }
-    alMover({ desde, hasta });
+    alMover?.({ desde, hasta });
     return true;
   }
 
   function tocar(casilla: string, pieza: { pieceType: string } | null) {
     if (coronando) return;
+    if (dibujando) {
+      if (inicioDibujo) alDibujar?.(inicioDibujo, casilla);
+      setInicioDibujo(inicioDibujo ? null : casilla);
+      return;
+    }
+    if (bloqueado) return;
     if (elegida && intentar(elegida, casilla)) return;
     const esPropia = pieza?.pieceType[0] === juego.turn();
     setElegida(esPropia && casilla !== elegida ? casilla : null);
@@ -58,6 +80,11 @@ export function Tablero({ juego, ultima, girado, alMover }: Props) {
     };
   }
 
+  for (const casilla of marcas.casillas) {
+    estilos[casilla] = { ...estilos[casilla], boxShadow: `inset 0 0 0 5px ${COLOR_MARCA}` };
+  }
+  if (inicioDibujo) estilos[inicioDibujo] = { ...estilos[inicioDibujo], boxShadow: `inset 0 0 0 3px ${COLOR_MARCA}` };
+
   return (
     <div className="tablero">
       <Chessboard
@@ -73,8 +100,20 @@ export function Tablero({ juego, ultima, girado, alMover }: Props) {
           lightSquareNotationStyle: { color: '#5a3014', fontWeight: 700 },
           darkSquareNotationStyle: { color: '#fff3dc', fontWeight: 700 },
           dropSquareStyle: { boxShadow: 'inset 0 0 0 4px #ffd21a' },
+          arrows: marcas.flechas.map(({ desde, hasta }) => ({ startSquare: desde, endSquare: hasta, color: COLOR_MARCA })),
+          arrowOptions: { ...defaultArrowOptions, opacity: 0.85 },
+          // Las flechas las llevamos nosotros, para compartirlas con la clase.
+          allowDrawingArrows: false,
+          onSquareMouseDown: ({ square }, e) => {
+            if (e.button === 2 && alDibujar) setInicioDibujo(square);
+          },
+          onSquareMouseUp: ({ square }, e) => {
+            if (e.button !== 2 || !alDibujar) return;
+            if (inicioDibujo) alDibujar(inicioDibujo, square);
+            setInicioDibujo(null);
+          },
           dragActivationDistance: 4,
-          canDragPiece: ({ piece }) => !terminada && !coronando && piece.pieceType[0] === juego.turn(),
+          canDragPiece: ({ piece }) => !bloqueado && !dibujando && !coronando && piece.pieceType[0] === juego.turn(),
           onPieceDrag: ({ square }) => setElegida(square),
           onPieceDrop: ({ sourceSquare, targetSquare }) => {
             if (targetSquare === sourceSquare) return false;
@@ -96,7 +135,7 @@ export function Tablero({ juego, ultima, girado, alMover }: Props) {
                   autoFocus={pieza === 'q'}
                   onClick={() => {
                     setCoronando(null);
-                    alMover({ ...coronando, corona: pieza });
+                    alMover?.({ ...coronando, corona: pieza });
                   }}
                 >
                   <Dibujo />

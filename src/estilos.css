@@ -24,6 +24,7 @@ button { min-height: 44px; padding: 8px 16px; border: 2px solid var(--verde); bo
 button:hover:not(:disabled) { background: var(--amarillo); color: var(--marron); }
 button:disabled { opacity: .45; cursor: default; }
 .secundario { background: var(--fondo); color: var(--verde); }
+button[aria-pressed='true'] { background: var(--amarillo); color: var(--marron); }
 .peligro, .peligro:hover:not(:disabled) { background: var(--error); border-color: var(--error); color: #fff; }
 .cargando { min-height: 100%; display: grid; place-items: center; }
 .sin-conexion { position: fixed; inset: auto 0 0; z-index: 30; padding: 10px 16px; background: var(--texto); color: #fff; font-weight: 700; text-align: center; }

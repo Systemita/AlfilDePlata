@@ -7,8 +7,8 @@ Se trabaja punto por punto: el dueño prueba cada avance, pide cambios y solo se
 | # | Punto | Estado |
 |---|---|---|
 | 1 | Base y diseño: entrada, colores y tablero | Hecho |
-| 2 | Acceso con nombre y contraseña, entrada del profesor | Por aprobar |
-| 3 | Tablero compartido en vivo y publicación en internet | Pendiente |
+| 2 | Acceso con nombre y contraseña, entrada del profesor | Hecho |
+| 3 | Tablero compartido en vivo y publicación en internet | Por aprobar |
 | 4 | Levantar la mano y permiso para mover | Pendiente |
 | 5 | Avatares graciosos de piezas | Pendiente |
 | 6 | Modo problemas: entre todos y contrarreloj | Pendiente |
@@ -26,7 +26,9 @@ Se trabaja punto por punto: el dueño prueba cada avance, pide cambios y solo se
 - La página del profesor es distinta a la del estudiante y tiene los botones de las herramientas.
 
 **Tablero de la clase**
-- Todos ven el mismo tablero al instante.
+- Todos ven el mismo tablero al instante. Quien llega tarde ve la posición actual.
+- Deshacer y reiniciar son solo del profesor. Cada quien gira su propio tablero.
+- El profesor dibuja flechas y marca casillas que ven todos; se borran con la siguiente jugada.
 - El estudiante levanta la mano y el profesor le da permiso con un clic. Dura 30 segundos, en una variable fácil de cambiar.
 
 **Problemas**
@@ -39,10 +41,11 @@ Se trabaja punto por punto: el dueño prueba cada avance, pide cambios y solo se
 - Reglas completas y reloj programado por el profesor.
 - Se permite hacer una jugada ilegal: se para el reloj y se bloquea el tablero, menos para el profesor, que elige entre sumar tiempo, perdonar o finalizar. Finalizar solo está disponible desde la segunda ilegal.
 
-## Para tener en cuenta en el punto 3
+## Alojamiento
 
-- El alojamiento debe conservar la carpeta `datos/` entre reinicios; si no, se pierden los cambios de contraseña.
-- Detrás de un proxy, el límite de intentos (`servidor/intentos.ts`) debe usar la dirección real del visitante.
+Render, configurado en `render.yaml`. Plan gratis durante las pruebas: se duerme sin uso y no conserva archivos, así que las contraseñas cambiadas vuelven a las iniciales al reiniciar. Para las clases reales hace falta un plan de pago con disco y la variable `CARPETA_DATOS` apuntando a ese disco.
+
+Cada subida a `main` vuelve a publicar la app y corta la clase un momento: no subir cambios durante una clase.
 
 ## Supuestos por confirmar al llegar a cada punto
 

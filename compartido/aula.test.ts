@@ -19,7 +19,13 @@ const crear = () => {
     };
     const entrar = (nombre: string, clave = 'alfil') => pedir({ tipo: 'entrar', nombre, clave });
     const profesor = (clave = 'secreto-admin') => pedir({ tipo: 'entrarProfesor', clave });
-    return { avisos, puerta, pedir, lista, entrar, profesor };
+    const tablero = () => {
+      const ultimo = avisos.filter((a) => a.tipo === 'tablero').at(-1);
+      return ultimo?.tipo === 'tablero' ? ultimo.tablero : null;
+    };
+    const mover = (desde: string, hasta: string, numero: number) =>
+      pedir({ tipo: 'mover', jugada: { desde, hasta }, numero });
+    return { tablero, mover, avisos, puerta, pedir, lista, entrar, profesor };
   };
 };
 const pase = (r: { ok: boolean; sesion?: Sesion }) => r.sesion!.pase;
@@ -57,7 +63,7 @@ describe('aula', () => {
     await profe.profesor();
     await ana.entrar('Ana');
     expect(profe.lista()).toMatchObject([{ nombre: 'Ana', conectado: true }]);
-    expect(ana.avisos).toEqual([]);
+    expect(ana.avisos.some((a) => a.tipo === 'estudiantes')).toBe(false);
     await ana.pedir({ tipo: 'salir' });
     expect(profe.lista()).toEqual([]);
   });
@@ -124,5 +130,54 @@ describe('aula', () => {
     expect(await abrir().entrar('Ana')).toMatchObject({ ok: true });
     vi.advanceTimersByTime(5 * 60_000);
     expect(profe.lista()).toMatchObject([{ nombre: 'Ana', conectado: true }]);
+  });
+
+  it('todos ven las jugadas del profesor, también quien llega tarde', async () => {
+    const [profe, ana, luis] = [abrir(), abrir(), abrir()];
+    await profe.profesor();
+    await ana.entrar('Ana');
+    expect(ana.tablero()?.jugadas).toEqual([]);
+    expect(await profe.mover('e2', 'e4', 0)).toEqual({ ok: true });
+    expect(await profe.mover('e7', 'e5', 1)).toEqual({ ok: true });
+    await luis.entrar('Luis');
+    for (const quien of [profe, ana, luis]) {
+      expect(quien.tablero()?.jugadas).toEqual([{ desde: 'e2', hasta: 'e4' }, { desde: 'e7', hasta: 'e5' }]);
+    }
+    await profe.pedir({ tipo: 'deshacer' });
+    expect(ana.tablero()?.jugadas).toHaveLength(1);
+    await profe.pedir({ tipo: 'reiniciar' });
+    expect(luis.tablero()?.jugadas).toEqual([]);
+  });
+
+  it('un estudiante no puede cambiar el tablero', async () => {
+    const [profe, ana] = [abrir(), abrir()];
+    await profe.profesor();
+    await ana.entrar('Ana');
+    expect(await ana.mover('e2', 'e4', 0)).toMatchObject({ ok: false });
+    expect(await ana.pedir({ tipo: 'marcar', marcas: { flechas: [], casillas: ['e4'] } })).toMatchObject({ ok: false });
+    expect(await abrir().mover('e2', 'e4', 0)).toMatchObject({ ok: false });
+    expect(profe.tablero()).toEqual({ jugadas: [], marcas: { flechas: [], casillas: [] } });
+  });
+
+  it('rechaza jugadas ilegales, atrasadas o mal formadas y devuelve la posición verdadera', async () => {
+    const profe = abrir();
+    await profe.profesor();
+    await profe.mover('e2', 'e4', 0);
+    expect(await profe.mover('e7', 'e4', 1)).toMatchObject({ ok: false });
+    expect(await profe.mover('d2', 'd4', 0)).toMatchObject({ ok: false });
+    expect(await profe.pedir({ tipo: 'mover', numero: 1 } as never)).toMatchObject({ ok: false });
+    expect(profe.tablero()?.jugadas).toHaveLength(1);
+  });
+
+  it('comparte flechas y casillas, y las borra con la siguiente jugada', async () => {
+    const [profe, ana] = [abrir(), abrir()];
+    await profe.profesor();
+    await ana.entrar('Ana');
+    const marcas = { flechas: [{ desde: 'g1', hasta: 'f3' }], casillas: ['e5'] };
+    expect(await profe.pedir({ tipo: 'marcar', marcas })).toEqual({ ok: true });
+    expect(ana.tablero()?.marcas).toEqual(marcas);
+    expect(await profe.pedir({ tipo: 'marcar', marcas: { flechas: [], casillas: ['z9'] } })).toMatchObject({ ok: false });
+    await profe.mover('g1', 'f3', 0);
+    expect(ana.tablero()?.marcas).toEqual({ flechas: [], casillas: [] });
   });
 });

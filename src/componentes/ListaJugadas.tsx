@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import type { Chess } from 'chess.js';
-import { enEspanol } from '../partida/partida.ts';
+import { enEspanol } from '../../compartido/partida.ts';
 
-export function ListaJugadas({ juego }: { juego: Chess }) {
+export function ListaJugadas({ juego, ayuda }: { juego: Chess; ayuda: string }) {
   const lista = useRef<HTMLOListElement>(null);
   const notacion = juego.history().map(enEspanol);
   const filas = Array.from({ length: Math.ceil(notacion.length / 2) }, (_, i) => notacion.slice(i * 2, i * 2 + 2));
@@ -15,7 +15,7 @@ export function ListaJugadas({ juego }: { juego: Chess }) {
     <section>
       <h2>Jugadas</h2>
       {filas.length === 0 ? (
-        <p>Arrastra una pieza, o tócala y luego toca la casilla de destino.</p>
+        <p>{ayuda}</p>
       ) : (
         <ol ref={lista} className="jugadas" tabIndex={0} aria-label="Lista de jugadas">
           {filas.map(([blancas, negras], i) => (

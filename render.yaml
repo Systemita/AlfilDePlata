@@ -1,0 +1,22 @@
+# Configuración del alojamiento en Render.
+services:
+  - type: web
+    name: alfil-de-plata
+    runtime: node
+    plan: free
+    region: virginia
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: node servidor/index.ts
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      # Encabezado con la dirección real del visitante, para el límite de intentos.
+      - key: ENCABEZADO_IP
+        value: cf-connecting-ip
+      # Render pide estos dos valores al crear el servicio; nunca se escriben aquí.
+      - key: CLAVE_CLASE
+        sync: false
+      - key: CLAVE_ADMIN
+        sync: false

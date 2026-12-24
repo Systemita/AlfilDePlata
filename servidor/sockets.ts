@@ -11,7 +11,10 @@ export function conectarSockets(http: ServidorHttp, claves: Claves) {
 
   io.on('connection', (socket) => {
     const puerta = aula.abrir((aviso) => socket.emit('aviso', aviso));
-    const direccion = socket.handshake.address;
+    // Detrás de un alojamiento, todos llegan con la dirección de su proxy; la real viene en un encabezado.
+    const encabezado = process.env.ENCABEZADO_IP;
+    const real = encabezado ? socket.handshake.headers[encabezado.toLowerCase()] : undefined;
+    const direccion = typeof real === 'string' ? real : socket.handshake.address;
 
     async function atender(peticion: Peticion): Promise<Respuesta> {
       const tipo = peticion?.tipo;

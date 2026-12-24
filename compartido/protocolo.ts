@@ -12,7 +12,44 @@ export interface Estudiante {
   conectado: boolean;
 }
 
+export type PiezaCoronacion = 'q' | 'r' | 'b' | 'n';
+
+export interface Jugada {
+  desde: string;
+  hasta: string;
+  corona?: PiezaCoronacion;
+}
+
+export interface Flecha {
+  desde: string;
+  hasta: string;
+}
+
+/** Dibujos del profesor sobre el tablero. */
+export interface Marcas {
+  flechas: Flecha[];
+  casillas: string[];
+}
+
+export interface EstadoTablero {
+  jugadas: Jugada[];
+  marcas: Marcas;
+}
+
+export const SIN_MARCAS: Marcas = { flechas: [], casillas: [] };
+export const TABLERO_INICIAL: EstadoTablero = { jugadas: [], marcas: SIN_MARCAS };
+export const MAXIMO_FLECHAS = 40;
+
+/** Peticiones que cambian el tablero de la clase. */
+export type PeticionTablero =
+  /** `numero` es cuántas jugadas había al mover: evita mover sobre una posición que ya cambió. */
+  | { tipo: 'mover'; jugada: Jugada; numero: number }
+  | { tipo: 'deshacer' }
+  | { tipo: 'reiniciar' }
+  | { tipo: 'marcar'; marcas: Marcas };
+
 export type Peticion =
+  | PeticionTablero
   | { tipo: 'entrar'; nombre: string; clave: string }
   | { tipo: 'entrarProfesor'; clave: string }
   | { tipo: 'reanudar'; pase: string }
@@ -26,5 +63,6 @@ export type Respuesta = { ok: true; sesion?: Sesion } | { ok: false; error: stri
 
 export type Aviso =
   | { tipo: 'estudiantes'; lista: Estudiante[] }
+  | { tipo: 'tablero'; tablero: EstadoTablero }
   /** La sesión terminó por decisión del servidor. */
   | { tipo: 'fuera'; motivo: string };

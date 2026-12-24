@@ -6,7 +6,7 @@ import { PaginaEstudiante } from './componentes/PaginaEstudiante.tsx';
 import { PaginaProfesor } from './componentes/PaginaProfesor.tsx';
 
 export function App() {
-  const { sesion, estudiantes, conectado, reanudando, motivo, pedir, salir } = useSesion();
+  const { sesion, tablero, cambiarTablero, estudiantes, conectado, reanudando, motivo, pedir, salir } = useSesion();
   const [accesoProfesor, setAccesoProfesor] = useState(false);
 
   function pantalla() {
@@ -14,6 +14,9 @@ export function App() {
     if (sesion?.papel === 'profesor') {
       return (
         <PaginaProfesor
+          tablero={tablero}
+          cambiarTablero={cambiarTablero}
+          conectado={conectado}
           estudiantes={estudiantes}
           pedir={pedir}
           alSalir={() => {
@@ -24,7 +27,7 @@ export function App() {
         />
       );
     }
-    if (sesion) return <PaginaEstudiante nombre={sesion.nombre} alSalir={salir} />;
+    if (sesion) return <PaginaEstudiante nombre={sesion.nombre} tablero={tablero} alSalir={salir} />;
     if (accesoProfesor) {
       return <AccesoProfesor motivo={motivo} pedir={pedir} alVolver={() => setAccesoProfesor(false)} />;
     }

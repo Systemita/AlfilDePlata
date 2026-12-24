@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { destinosLegales, enEspanol, estadoDe, reproducir, type Jugada } from './partida.ts';
+import { destinosLegales, enEspanol, estadoDe, reproducir } from './partida.ts';
+import type { Jugada } from './protocolo.ts';
 
 const jugar = (texto: string) =>
   reproducir(

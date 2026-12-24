@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Estudiante, Peticion, Respuesta, Sesion } from '../../compartido/protocolo.ts';
+import {
+  TABLERO_INICIAL,
+  type EstadoTablero,
+  type Estudiante,
+  type Peticion,
+  type PeticionTablero,
+  type Respuesta,
+  type Sesion,
+} from '../../compartido/protocolo.ts';
 import { conexionServidor } from './servidor.ts';
 import { conexionVista } from './vista.ts';
 
@@ -17,6 +25,8 @@ const pase = {
   },
 };
 
+/** Cambia el tablero de la clase y lo muestra ya, sin esperar al servidor. */
+export type CambiarTablero = (peticion: PeticionTablero, anticipado: EstadoTablero) => void;
 export type Pedir = (peticion: Peticion) => Promise<Respuesta>;
 
 export function useSesion() {
@@ -25,7 +35,10 @@ export function useSesion() {
   const [conectado, setConectado] = useState(true);
   const [reanudando, setReanudando] = useState(() => pase.leer() !== null);
   const [motivo, setMotivo] = useState('');
+  const [tablero, setTablero] = useState<EstadoTablero>(TABLERO_INICIAL);
   const huboCorte = useRef(false);
+  const confirmado = useRef<EstadoTablero>(TABLERO_INICIAL);
+  const porConfirmar = useRef(0);
 
   const cerrar = useCallback((porque: string) => {
     pase.guardar(null);
@@ -49,7 +62,11 @@ export function useSesion() {
       conexion.escuchar({
         aviso(aviso) {
           if (aviso.tipo === 'estudiantes') setEstudiantes(aviso.lista);
-          else cerrar(aviso.motivo);
+          else if (aviso.tipo === 'tablero') {
+            confirmado.current = aviso.tablero;
+            // Con cambios propios en camino se espera, para que el tablero no salte hacia atrás.
+            if (porConfirmar.current === 0) setTablero(aviso.tablero);
+          } else cerrar(aviso.motivo);
         },
         async conectado(si) {
           setConectado(si);
@@ -65,10 +82,18 @@ export function useSesion() {
     [cerrar, pedir],
   );
 
+  const cambiarTablero = useCallback<CambiarTablero>(async (peticion, anticipado) => {
+    setTablero(anticipado);
+    porConfirmar.current += 1;
+    await conexion.pedir(peticion);
+    porConfirmar.current -= 1;
+    if (porConfirmar.current === 0) setTablero(confirmado.current);
+  }, []);
+
   const salir = useCallback(() => {
     void conexion.pedir({ tipo: 'salir' });
     cerrar('');
   }, [cerrar]);
 
-  return { sesion, estudiantes, conectado, reanudando, motivo, pedir, salir };
+  return { sesion, tablero, cambiarTablero, estudiantes, conectado, reanudando, motivo, pedir, salir };
 }

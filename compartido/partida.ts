@@ -1,19 +1,18 @@
+// Reglas del ajedrez y textos de la partida.
 import { Chess, type Square } from 'chess.js';
 
-export type PiezaCoronacion = 'q' | 'r' | 'b' | 'n';
-export interface Jugada {
-  desde: string;
-  hasta: string;
-  corona?: PiezaCoronacion;
-}
+import type { Jugada } from './protocolo.ts';
 
 /** Reconstruye la partida desde el inicio, para conservar el historial (tablas por repetición). */
 export function reproducir(jugadas: readonly Jugada[]): Chess {
   const juego = new Chess();
-  for (const { desde, hasta, corona } of jugadas) {
-    juego.move({ from: desde, to: hasta, promotion: corona });
-  }
+  for (const jugada of jugadas) aplicar(juego, jugada);
   return juego;
+}
+
+/** Mueve en la partida dada. Lanza un error si la jugada es ilegal. */
+export function aplicar(juego: Chess, { desde, hasta, corona }: Jugada) {
+  juego.move({ from: desde, to: hasta, promotion: corona });
 }
 
 export function destinosLegales(juego: Chess, casilla: string) {
