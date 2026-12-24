@@ -4,12 +4,14 @@ import { Aula, type Claves } from '../compartido/aula.ts';
 import type { Peticion, Respuesta } from '../compartido/protocolo.ts';
 import { Intentos } from './intentos.ts';
 
-export function conectarSockets(http: ServidorHttp, claves: Claves) {
+export function conectarSockets(http: ServidorHttp, claves: Claves, version?: string) {
   const io = new Server(http, { maxHttpBufferSize: 10_000, destroyUpgrade: false });
   const aula = new Aula(claves);
   const intentos = new Intentos();
 
   io.on('connection', (socket) => {
+    // Las pantallas abiertas con una versión anterior se recargan solas.
+    if (version) socket.emit('version', version);
     const puerta = aula.abrir((aviso) => socket.emit('aviso', aviso));
     // Detrás de un alojamiento, todos llegan con la dirección de su proxy; la real viene en un encabezado.
     const encabezado = process.env.ENCABEZADO_IP;

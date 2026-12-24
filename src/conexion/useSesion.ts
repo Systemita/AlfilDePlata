@@ -74,7 +74,7 @@ export function useSesion() {
             confirmado.current = aviso.tablero;
             // Con cambios propios en camino se espera, para que el tablero no salte hacia atrás.
             if (porConfirmar.current === 0) setTablero(aviso.tablero);
-          } else cerrar(aviso.motivo);
+          } else if (aviso.tipo === 'fuera') cerrar(aviso.motivo);
         },
         async conectado(si) {
           setConectado(si);

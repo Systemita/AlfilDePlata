@@ -186,6 +186,15 @@ describe('aula', () => {
     expect(ana.tablero()?.marcas).toEqual({ flechas: [], casillas: [] });
   });
 
+  it('si la sesión se abre en otra pestaña, avisa a la anterior', async () => {
+    const [vieja, nueva] = [abrir(), abrir()];
+    const entrada = await vieja.profesor();
+    expect(await nueva.pedir({ tipo: 'reanudar', pase: pase(entrada as never) })).toMatchObject({ ok: true });
+    expect(vieja.avisos.at(-1)).toMatchObject({ tipo: 'fuera', motivo: expect.stringContaining('otra pestaña') });
+    await abrir().entrar('Ana');
+    expect(nueva.lista()).toHaveLength(1);
+  });
+
   describe('levantar la mano y permiso', () => {
     let profe: ReturnType<typeof abrir>, ana: ReturnType<typeof abrir>, luis: ReturnType<typeof abrir>;
     const permitir = (nombre: string) =>

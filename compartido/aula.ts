@@ -143,7 +143,12 @@ export class Aula {
     const persona = [...this.personas.values()].find((p) => p.pase === pase);
     if (!persona || puerta.cerrada) return error('La sesión terminó. Vuelve a entrar.');
     clearTimeout(persona.retiro);
-    if (persona.puerta && persona.puerta !== puerta) persona.puerta.persona = null;
+    const anterior = persona.puerta;
+    if (anterior && anterior !== puerta) {
+      // Dos pestañas no pueden compartir la sesión: la anterior dejaría de recibir avisos sin saberlo.
+      anterior.persona = null;
+      anterior.avisar({ tipo: 'fuera', motivo: 'Tu sesión se abrió en otra pestaña. Vuelve a entrar para usar esta.' });
+    }
     if (puerta.persona && puerta.persona !== persona) this.retirar(puerta.persona);
     persona.puerta = puerta;
     puerta.persona = persona;

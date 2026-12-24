@@ -6,6 +6,12 @@ const ESPERA_RESPUESTA_MS = 8000;
 
 export function conexionServidor(): Conexion {
   const socket = io();
+  // Si el servidor se actualizó mientras la página estaba abierta, se recarga para usar la versión nueva.
+  let version: string | null = null;
+  socket.on('version', (actual: string) => {
+    if (version && version !== actual) location.reload();
+    version = actual;
+  });
   return {
     async pedir(peticion) {
       try {
