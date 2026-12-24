@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import type { Chess } from 'chess.js';
 import { Chessboard, defaultPieces } from 'react-chessboard';
-import madera from '../assets/tablero-madera.webp';
+import fondoTablero from '../assets/tablero-verde.webp';
 import { destinosLegales, type Jugada, type PiezaCoronacion } from '../partida/partida';
 
 const CORONACIONES: { pieza: PiezaCoronacion; nombre: string }[] = [
@@ -67,7 +67,7 @@ export function Tablero({ juego, ultima, girado, alMover }: Props) {
           boardOrientation: girado ? 'black' : 'white',
           squareStyles: estilos,
           // La imagen trae las 64 casillas dibujadas; sirve igual con el tablero girado.
-          boardStyle: { background: `url("${madera}") 0 0 / 100% 100%` },
+          boardStyle: { background: `url("${fondoTablero}") 0 0 / 100% 100%` },
           lightSquareStyle: { backgroundColor: 'transparent' },
           darkSquareStyle: { backgroundColor: 'transparent' },
           lightSquareNotationStyle: { color: '#5a3014', fontWeight: 700 },

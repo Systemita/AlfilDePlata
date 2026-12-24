@@ -12,7 +12,7 @@ React, TypeScript y Vite; `chess.js` para las reglas y `react-chessboard` para e
 - `npm run build`: comprueba los tipos y genera la app en `dist/`.
 - `npm run build:vista`: genera un solo HTML en `dist-vista/` para compartir una vista previa.
 
-El fondo es blanco y los colores del club (variables en `src/estilos.css`) se usan solo en el banner y los botones. El escudo original está en `recursos/`.
+El fondo es blanco y los colores del club (variables en `src/estilos.css`) se usan solo en el banner y los botones; la excepción es el tablero, verde con veta de madera. El escudo original está en `recursos/`.
 
 ## Forma de trabajar
 
