@@ -1,9 +1,12 @@
 import { useRef, useState } from 'react';
+import type { IdAvatar } from '../../compartido/avatares.ts';
 import { LARGO_MAXIMO_NOMBRE } from '../../compartido/protocolo.ts';
 import escudo from '../assets/escudo.webp';
 import { ES_VISTA, type Pedir } from '../conexion/useSesion.ts';
 import { CLAVES_EJEMPLO } from '../conexion/vista.ts';
+import { guardarRecuerdo, leerRecuerdo } from '../conexion/recuerdo.ts';
 import { CampoClave } from './CampoClave.tsx';
+import { ElegirAvatar } from './ElegirAvatar.tsx';
 import { Formulario } from './Formulario.tsx';
 
 const CLICS_SECRETOS = 3;
@@ -16,7 +19,9 @@ interface Props {
 }
 
 export function Entrada({ motivo, pedir, alDescubrirProfesor }: Props) {
-  const [nombre, setNombre] = useState('');
+  const [recuerdo] = useState(leerRecuerdo);
+  const [nombre, setNombre] = useState(recuerdo.nombre);
+  const [avatar, setAvatar] = useState<IdAvatar | undefined>(recuerdo.avatar);
   const [clave, setClave] = useState('');
   const clics = useRef({ cantidad: 0, ultimo: 0 });
 
@@ -50,8 +55,9 @@ export function Entrada({ motivo, pedir, alDescubrirProfesor }: Props) {
             ? 'Escribe tu nombre para que te reconozcan en la clase.'
             : !clave
               ? 'Escribe la contraseña que te dio el profesor.'
-              : { tipo: 'entrar', nombre, clave }
+              : { tipo: 'entrar', nombre, clave, avatar }
         }
+        alLograr={() => guardarRecuerdo({ nombre: nombre.trim(), avatar })}
       >
         <h1>Entra a la clase</h1>
         <div className="campo">
@@ -65,6 +71,7 @@ export function Entrada({ motivo, pedir, alDescubrirProfesor }: Props) {
           />
         </div>
         <CampoClave etiqueta="Contraseña de la clase" valor={clave} alCambiar={setClave} />
+        <ElegirAvatar elegido={avatar} alElegir={setAvatar} />
         {ES_VISTA && (
           <p className="nota">
             Vista previa: la contraseña es <b>{CLAVES_EJEMPLO.clase}</b>. Para ver el aviso de nombre repetido, entra como

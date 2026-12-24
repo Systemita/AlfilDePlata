@@ -1,6 +1,7 @@
 // Reglas de la clase: quién entra, quién está y qué puede hacer cada uno.
 // No depende de Node ni del navegador: la usan el servidor y la vista previa.
 import { SEGUNDOS_EXTRA, SEGUNDOS_PERMISO } from './ajustes.ts';
+import { avatarAlAzar, esAvatar, type IdAvatar } from './avatares.ts';
 import { TableroClase } from './tableroClase.ts';
 import { Turno } from './turno.ts';
 import {
@@ -28,6 +29,7 @@ interface Persona {
   pase: string;
   papel: 'estudiante' | 'profesor';
   nombre: string;
+  avatar: IdAvatar;
   puerta: Puerta | null;
   retiro?: ReturnType<typeof setTimeout>;
   /** Orden en que levantó la mano; null si la tiene abajo. */
@@ -60,7 +62,7 @@ export class Aula {
   async atender(puerta: Puerta, peticion: Peticion): Promise<Respuesta> {
     switch (peticion?.tipo) {
       case 'entrar':
-        return this.entrar(puerta, peticion.nombre, peticion.clave);
+        return this.entrar(puerta, peticion.nombre, peticion.clave, peticion.avatar);
       case 'entrarProfesor':
         return this.entrarProfesor(puerta, peticion.clave);
       case 'reanudar':
@@ -106,7 +108,7 @@ export class Aula {
     this.avisarLista();
   }
 
-  private async entrar(puerta: Puerta, nombreEscrito: unknown, clave: unknown): Promise<Respuesta> {
+  private async entrar(puerta: Puerta, nombreEscrito: unknown, clave: unknown, avatar: unknown): Promise<Respuesta> {
     if (typeof nombreEscrito !== 'string' || typeof clave !== 'string') return error('Datos no válidos.');
     const nombre = limpiar(nombreEscrito);
     if (!nombre) return error('Escribe tu nombre para que te reconozcan en la clase.');
@@ -119,7 +121,7 @@ export class Aula {
     }
     // Quien perdió la conexión puede volver a entrar con su nombre desde otra pantalla.
     if (igual) this.retirar(igual);
-    return this.admitir(puerta, 'estudiante', nombre);
+    return this.admitir(puerta, 'estudiante', nombre, esAvatar(avatar) ? avatar : avatarAlAzar());
   }
 
   private async entrarProfesor(puerta: Puerta, clave: unknown): Promise<Respuesta> {
@@ -128,10 +130,10 @@ export class Aula {
     return this.admitir(puerta, 'profesor', 'Profesor');
   }
 
-  private admitir(puerta: Puerta, papel: Persona['papel'], nombre: string): Respuesta {
+  private admitir(puerta: Puerta, papel: Persona['papel'], nombre: string, avatar = avatarAlAzar()): Respuesta {
     if (puerta.cerrada) return error('Se perdió la conexión.');
     if (puerta.persona) this.retirar(puerta.persona);
-    const persona: Persona = { id: crypto.randomUUID(), pase: crypto.randomUUID(), papel, nombre, puerta, mano: null };
+    const persona: Persona = { id: crypto.randomUUID(), pase: crypto.randomUUID(), papel, nombre, avatar, puerta, mano: null };
     puerta.persona = persona;
     this.personas.set(persona.id, persona);
     this.avisarLista();
@@ -229,6 +231,7 @@ export class Aula {
         persona && reloj
           ? {
               nombre: persona.nombre,
+              avatar: persona.avatar,
               esTuyo: puerta.persona === persona,
               restanteMs: reloj.restante,
               pausado: reloj.pausado,
@@ -307,8 +310,8 @@ export class Aula {
     return [...this.personas.values()].filter((p) => p.papel === papel);
   }
 
-  private sesionDe({ papel, nombre, pase }: Persona): Sesion {
-    return papel === 'profesor' ? { papel, pase } : { papel, nombre, pase };
+  private sesionDe({ papel, nombre, avatar, pase }: Persona): Sesion {
+    return papel === 'profesor' ? { papel, pase } : { papel, nombre, avatar, pase };
   }
 
   private avisarLista() {
@@ -318,11 +321,14 @@ export class Aula {
       .map((p) => ({
         id: p.id,
         nombre: p.nombre,
+        avatar: p.avatar,
         conectado: p.puerta !== null,
         mano: p.mano !== null,
         mueve: this.turno?.persona === p,
       }));
     for (const { puerta } of this.de('profesor')) puerta?.avisar({ tipo: 'estudiantes', lista });
+    const companeros = lista.map(({ id: _, ...visible }) => visible);
+    for (const { puerta } of this.de('estudiante')) puerta?.avisar({ tipo: 'companeros', lista: companeros });
   }
 }
 

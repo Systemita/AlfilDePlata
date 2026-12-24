@@ -35,8 +35,27 @@ button[aria-pressed='true'] { background: var(--amarillo); color: var(--marron);
 .entrada-escudo { display: grid; place-items: center; padding: 32px; }
 .entrada-escudo img { width: min(100%, 520px, 74vh); }
 .entrada-formulario { align-self: center; justify-self: center; width: 100%; max-width: 460px; padding: 32px; display: grid; }
-.entrada-formulario h1 { font-size: clamp(34px, 4.4vw, 52px); margin-bottom: 28px; }
+.entrada-formulario h1 { font-size: clamp(34px, 4.4vw, 52px); margin-bottom: 20px; }
 .entrada-escudo img { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.avatar { width: 40px; height: 40px; flex: none; border-radius: 50%; }
+.clase header .avatar { width: 44px; height: 44px; border: 2px solid var(--marron); background: var(--fondo); }
+.turno .avatar { width: 48px; height: 48px; }
+.turno span { flex: 1; }
+.elegir-avatar { margin: 0 0 8px; padding: 0; border: 0; }
+.elegir-avatar legend { padding: 0; margin-bottom: 6px; font-weight: 700; }
+.elegir-avatar div { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.elegir-avatar label { position: relative; cursor: pointer; }
+.elegir-avatar input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.elegir-avatar .avatar { display: block; width: 100%; height: auto; aspect-ratio: 1; border: 3px solid transparent; }
+.elegir-avatar label:hover .avatar { border-color: var(--linea); }
+.elegir-avatar input:checked + .avatar { border-color: var(--verde); box-shadow: 0 0 0 3px var(--amarillo); }
+.elegir-avatar input:focus-visible + .avatar { outline: 3px solid var(--texto); outline-offset: 3px; }
+.elegir-avatar p { min-height: 24px; margin-top: 6px; font-size: 14px; }
+.companeros { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px 6px; }
+.companeros li { display: grid; justify-items: center; align-content: start; gap: 3px; padding: 6px 2px; border-radius: 8px; font-size: 14px; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.companeros .con-mano { background: #fff3bf; }
+.companeros .avatar { width: 48px; height: 48px; }
+.companeros .ausente { opacity: .5; }
 .campo { display: grid; gap: 6px; margin-bottom: 16px; }
 .campo label { font-weight: 700; }
 .campo input { width: 100%; min-height: 50px; padding: 8px 14px; border: 2px solid var(--borde-campo); border-radius: 8px; background: var(--fondo); color: var(--texto); }
@@ -51,7 +70,7 @@ form .aviso { min-height: 24px; margin-block: 6px 10px; }
 
 .clase { min-height: 100%; display: flex; flex-direction: column; }
 .clase header { display: flex; align-items: center; gap: 12px; padding: 6px max(16px, 2.5vw); background: var(--amarillo); color: var(--marron); }
-.clase header img { width: 50px; flex: none; }
+.clase header .logo { width: 50px; flex: none; }
 .clase header strong { font-size: 24px; white-space: nowrap; }
 .alumno { margin-left: auto; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .clase header button { flex: none; }
@@ -99,11 +118,15 @@ form .aviso { min-height: 24px; margin-block: 6px 10px; }
   .entrada-formulario { align-self: start; padding: 28px 20px; }
   .entrada-formulario h1 { margin-bottom: 18px; }
   .clase header { padding-block: 4px; }
-  .clase header img { width: 40px; }
+  .clase header .logo { width: 40px; }
   .clase header strong { font-size: 20px; }
   .clase main { grid-template-columns: minmax(0, max(420px, 100dvh - 330px)); gap: 12px; padding: 8px; align-content: start; }
   .tablero { border-width: 5px; }
   .clase aside { padding: 14px; }
   .estudiantes { max-height: none; }
+}
+@media (max-width: 480px) {
+  /* En el teléfono el escudo basta: así cabe el nombre del estudiante. */
+  .clase header strong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

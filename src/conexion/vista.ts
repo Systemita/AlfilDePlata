@@ -4,7 +4,12 @@ import type { Aviso, CualClave } from '../../compartido/protocolo.ts';
 import type { Conexion } from './tipos.ts';
 
 export const CLAVES_EJEMPLO: Record<CualClave, string> = { clase: 'alfil', admin: 'profesor' };
-const ESTUDIANTES_EJEMPLO = ['Ana', 'Carlos', 'María José', 'Luis P.'];
+const ESTUDIANTES_EJEMPLO = [
+  { nombre: 'Ana', avatar: 'dama-baila' },
+  { nombre: 'Carlos', avatar: 'caballo-patineta' },
+  { nombre: 'María José', avatar: 'torre-dormida' },
+  { nombre: 'Luis P.', avatar: 'peon-heroe' },
+] as const;
 
 export function conexionVista(): Conexion {
   const valores = { ...CLAVES_EJEMPLO };
@@ -17,9 +22,9 @@ export function conexionVista(): Conexion {
   const oyentes = new Set<(aviso: Aviso) => void>();
   const puerta = aula.abrir((aviso) => oyentes.forEach((oir) => oir(aviso)));
   const lista = (async () => {
-    for (const nombre of ESTUDIANTES_EJEMPLO) {
+    for (const { nombre, avatar } of ESTUDIANTES_EJEMPLO) {
       const estudiante = aula.abrir(() => {});
-      await estudiante.pedir({ tipo: 'entrar', nombre, clave: CLAVES_EJEMPLO.clase });
+      await estudiante.pedir({ tipo: 'entrar', nombre, clave: CLAVES_EJEMPLO.clase, avatar });
       if (nombre === 'Carlos') await estudiante.pedir({ tipo: 'mano', levantada: true });
     }
   })();

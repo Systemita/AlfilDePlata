@@ -9,8 +9,8 @@ Se trabaja punto por punto: el dueño prueba cada avance, pide cambios y solo se
 | 1 | Base y diseño: entrada, colores y tablero | Hecho |
 | 2 | Acceso con nombre y contraseña, entrada del profesor | Hecho |
 | 3 | Tablero compartido en vivo y publicación en internet | Hecho |
-| 4 | Levantar la mano y permiso para mover | Por aprobar |
-| 5 | Avatares graciosos de piezas | Pendiente |
+| 4 | Levantar la mano y permiso para mover | Hecho |
+| 5 | Avatares graciosos de piezas | Por aprobar |
 | 6 | Modo problemas: entre todos y contrarreloj | Pendiente |
 | 7 | Modo VS con reglas completas y reloj | Pendiente |
 | 8 | Revisión final y clase de prueba | Pendiente |
@@ -24,6 +24,11 @@ Se trabaja punto por punto: el dueño prueba cada avance, pide cambios y solo se
 - Al cambiar la contraseña de la clase, los que están dentro siguen; los nuevos usan la nueva.
 - El profesor puede sacar a un estudiante y cambiar la contraseña de admin.
 - La página del profesor es distinta a la del estudiante y tiene los botones de las herramientas.
+
+**Avatares**
+- 12 dibujos propios en `src/assets/avatares/`, con su lista en `compartido/avatares.ts`. Se eligen en la entrada; si no, toca uno al azar. Se pueden repetir.
+- El dispositivo recuerda el nombre y el avatar, nunca la contraseña.
+- Se ven en la lista del profesor, en el aviso de turno, en el banner y entre compañeros. El profesor lleva el alfil del escudo.
 
 **Tablero de la clase**
 - Todos ven el mismo tablero al instante. Quien llega tarde ve la posición actual.

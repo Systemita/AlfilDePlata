@@ -60,7 +60,7 @@ export function PaginaProfesor({ tablero, turno, cambiarTablero, conectado, estu
 
   const sinCambios = (jugadas.length === 0 && !ilegal) || !conectado;
   return (
-    <Marco quien="Profesor" alSalir={alSalir}>
+    <Marco quien="Profesor" avatar="profesor" alSalir={alSalir}>
       <h1 className="oculto">Página del profesor</h1>
       <Tablero
         juego={juego}

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Aula, type Claves } from './aula.ts';
+import { AVATARES } from './avatares.ts';
 import type { Aviso, Peticion, Sesion } from './protocolo.ts';
 
 const crear = () => {
@@ -195,6 +196,20 @@ describe('aula', () => {
     expect(nueva.lista()).toHaveLength(1);
   });
 
+  it('muestra los avatares al profesor y a los compañeros, sin el id para estos', async () => {
+    const [profe, ana, luis] = [abrir(), abrir(), abrir()];
+    await profe.profesor();
+    expect(await ana.pedir({ tipo: 'entrar', nombre: 'Ana', clave: 'alfil', avatar: 'torre-dormida' })).toMatchObject({
+      sesion: { avatar: 'torre-dormida' },
+    });
+    const alAzar = await luis.pedir({ tipo: 'entrar', nombre: 'Luis', clave: 'alfil', avatar: '../otro' as never });
+    expect(AVATARES.map((a) => a.id)).toContain((alAzar as { sesion: { avatar: string } }).sesion.avatar);
+    expect(profe.lista()[0]).toMatchObject({ nombre: 'Ana', avatar: 'torre-dormida' });
+    const vistos = ana.avisos.filter((a) => a.tipo === 'companeros').at(-1);
+    expect(vistos).toMatchObject({ lista: [{ nombre: 'Ana', avatar: 'torre-dormida' }, { nombre: 'Luis' }] });
+    expect(JSON.stringify(vistos)).not.toContain(profe.lista()[0]!.id);
+  });
+
   describe('levantar la mano y permiso', () => {
     let profe: ReturnType<typeof abrir>, ana: ReturnType<typeof abrir>, luis: ReturnType<typeof abrir>;
     const permitir = (nombre: string) =>
@@ -219,7 +234,7 @@ describe('aula', () => {
     it('con permiso puede mover varias veces hasta que se acaba el tiempo', async () => {
       await ana.mano();
       expect(await permitir('Ana')).toEqual({ ok: true });
-      expect(ana.turno()).toEqual({ nombre: 'Ana', esTuyo: true, restanteMs: 30_000, pausado: false });
+      expect(ana.turno()).toMatchObject({ nombre: 'Ana', esTuyo: true, restanteMs: 30_000, pausado: false });
       expect(luis.turno()).toMatchObject({ nombre: 'Ana', esTuyo: false });
       expect(profe.lista()[0]).toMatchObject({ nombre: 'Ana', mano: false, mueve: true });
       expect(await ana.mover('e2', 'e4', 0)).toEqual({ ok: true });

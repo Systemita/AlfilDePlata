@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import { reproducir } from '../../compartido/partida.ts';
-import { SIN_MARCAS, type EstadoTablero, type Jugada } from '../../compartido/protocolo.ts';
+import type { IdAvatar } from '../../compartido/avatares.ts';
+import { SIN_MARCAS, type Companero, type EstadoTablero, type Jugada } from '../../compartido/protocolo.ts';
 import type { CambiarTablero, Pedir, TurnoLocal } from '../conexion/useSesion.ts';
 import { AvisoTurno } from './AvisoTurno.tsx';
+import { Companeros } from './Companeros.tsx';
 import { Estado } from './Estado.tsx';
 import { ListaJugadas } from './ListaJugadas.tsx';
 import { Marco } from './Marco.tsx';
@@ -10,6 +12,8 @@ import { Tablero } from './Tablero.tsx';
 
 interface Props {
   nombre: string;
+  avatar: IdAvatar;
+  companeros: Companero[];
   tablero: EstadoTablero;
   turno: TurnoLocal | null;
   mano: boolean;
@@ -19,7 +23,18 @@ interface Props {
   alSalir: () => void;
 }
 
-export function PaginaEstudiante({ nombre, tablero, turno, mano, conectado, cambiarTablero, pedir, alSalir }: Props) {
+export function PaginaEstudiante({
+  nombre,
+  avatar,
+  companeros,
+  tablero,
+  turno,
+  mano,
+  conectado,
+  cambiarTablero,
+  pedir,
+  alSalir,
+}: Props) {
   const { jugadas, marcas, ilegal } = tablero;
   const [girado, setGirado] = useState(false);
   const juego = useMemo(() => reproducir(jugadas), [jugadas]);
@@ -35,7 +50,7 @@ export function PaginaEstudiante({ nombre, tablero, turno, mano, conectado, camb
   }
 
   return (
-    <Marco quien={nombre} alSalir={alSalir}>
+    <Marco quien={nombre} avatar={avatar} alSalir={alSalir}>
       <h1 className="oculto">Tablero de la clase</h1>
       <Tablero
         juego={juego}
@@ -66,6 +81,7 @@ export function PaginaEstudiante({ nombre, tablero, turno, mano, conectado, camb
           </button>
         </div>
         <ListaJugadas juego={juego} ayuda="Aquí aparecerán las jugadas. Para mover, levanta la mano." />
+        <Companeros lista={companeros} yo={nombre} />
       </aside>
     </Marco>
   );

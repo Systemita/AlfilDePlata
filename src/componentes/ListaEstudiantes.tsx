@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAvisoSonoro } from '../sonido/useAvisoSonoro.ts';
 import type { Estudiante, Peticion } from '../../compartido/protocolo.ts';
 import { SEGUNDOS_EXTRA } from '../../compartido/ajustes.ts';
+import { Avatar } from './Avatar.tsx';
 import type { Pedir } from '../conexion/useSesion.ts';
 
 const TIEMPO_PARA_CONFIRMAR_MS = 4000;
@@ -53,8 +54,9 @@ export function ListaEstudiantes({ estudiantes, pedir }: { estudiantes: Estudian
         <p>Todavía no ha entrado nadie. Comparte la contraseña de la clase para que entren.</p>
       ) : (
         <ul className="estudiantes">
-          {estudiantes.map(({ id, nombre, conectado, mano, mueve }) => (
+          {estudiantes.map(({ id, nombre, avatar, conectado, mano, mueve }) => (
             <li key={id} className={mano ? 'con-mano' : undefined}>
+              <Avatar cual={avatar} />
               <span>
                 <b>{nombre}</b>
                 {mano && <small>✋ Mano levantada</small>}

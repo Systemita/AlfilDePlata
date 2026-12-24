@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   TABLERO_INICIAL,
+  type Companero,
   type EstadoTablero,
   type Estudiante,
   type Peticion,
@@ -35,6 +36,7 @@ export type Pedir = (peticion: Peticion) => Promise<Respuesta>;
 export function useSesion() {
   const [sesion, setSesion] = useState<Sesion | null>(null);
   const [estudiantes, setEstudiantes] = useState<Estudiante[]>([]);
+  const [companeros, setCompaneros] = useState<Companero[]>([]);
   const [conectado, setConectado] = useState(true);
   const [reanudando, setReanudando] = useState(() => pase.leer() !== null);
   const [motivo, setMotivo] = useState('');
@@ -67,6 +69,7 @@ export function useSesion() {
       conexion.escuchar({
         aviso(aviso) {
           if (aviso.tipo === 'estudiantes') setEstudiantes(aviso.lista);
+          else if (aviso.tipo === 'companeros') setCompaneros(aviso.lista);
           else if (aviso.tipo === 'turno') {
             setTurno(aviso.turno && { ...aviso.turno, hasta: performance.now() + aviso.turno.restanteMs });
           } else if (aviso.tipo === 'mano') setMano(aviso.levantada);
@@ -103,5 +106,5 @@ export function useSesion() {
     cerrar('');
   }, [cerrar]);
 
-  return { sesion, turno, mano, tablero, cambiarTablero, estudiantes, conectado, reanudando, motivo, pedir, salir };
+  return { sesion, turno, mano, tablero, cambiarTablero, estudiantes, companeros, conectado, reanudando, motivo, pedir, salir };
 }
