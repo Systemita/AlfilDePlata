@@ -21,3 +21,8 @@ $RECYCLE.BIN/
 *.tmp
 *.bak
 ~$*
+
+# Proyecto
+node_modules/
+dist/
+dist-vista/

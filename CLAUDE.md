@@ -1,6 +1,18 @@
 # AlfilDePlata
 
-Proyecto nuevo. La descripción, la tecnología y los comandos se añadirán aquí cuando estén definidos.
+Aplicación web para dar clases de ajedrez en línea. Los requisitos y el avance están en `docs/PLAN.md`: leerlo antes de empezar y actualizar el estado de cada punto.
+
+## Tecnología y comandos
+
+React, TypeScript y Vite; `chess.js` para las reglas y `react-chessboard` para el tablero. El servidor (Node.js con Socket.IO) llega en los puntos 2 y 3.
+
+- `npm install`: instala las dependencias.
+- `npm run dev`: abre la app en modo desarrollo.
+- `npm test`: ejecuta las pruebas.
+- `npm run build`: comprueba los tipos y genera la app en `dist/`.
+- `npm run build:vista`: genera un solo HTML en `dist-vista/` para compartir una vista previa.
+
+Los colores del club son variables en `src/estilos.css`. El escudo original está en `recursos/`.
 
 ## Forma de trabajar
 

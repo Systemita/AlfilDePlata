@@ -4,3 +4,8 @@
 # Los scripts clásicos de Windows necesitan CRLF
 *.bat text eol=crlf
 *.cmd text eol=crlf
+
+# Imágenes y tipografías
+*.jpg binary
+*.png binary
+*.webp binary

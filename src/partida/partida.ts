@@ -1,0 +1,37 @@
+import { Chess, type Square } from 'chess.js';
+
+export type PiezaCoronacion = 'q' | 'r' | 'b' | 'n';
+export interface Jugada {
+  desde: string;
+  hasta: string;
+  corona?: PiezaCoronacion;
+}
+
+/** Reconstruye la partida desde el inicio, para conservar el historial (tablas por repetición). */
+export function reproducir(jugadas: readonly Jugada[]): Chess {
+  const juego = new Chess();
+  for (const { desde, hasta, corona } of jugadas) {
+    juego.move({ from: desde, to: hasta, promotion: corona });
+  }
+  return juego;
+}
+
+export function destinosLegales(juego: Chess, casilla: string) {
+  return juego.moves({ square: casilla as Square, verbose: true });
+}
+
+export function estadoDe(juego: Chess): string {
+  const turno = juego.turn() === 'w' ? 'blancas' : 'negras';
+  if (juego.isCheckmate()) return `Jaque mate. Ganan las ${turno === 'blancas' ? 'negras' : 'blancas'}.`;
+  if (juego.isStalemate()) return 'Tablas por ahogado.';
+  if (juego.isThreefoldRepetition()) return 'Tablas por triple repetición.';
+  if (juego.isInsufficientMaterial()) return 'Tablas por material insuficiente.';
+  if (juego.isDrawByFiftyMoves()) return 'Tablas por la regla de los 50 movimientos.';
+  return `${juego.isCheck() ? 'Jaque. ' : ''}Juegan las ${turno}.`;
+}
+
+/** Cambia las iniciales inglesas de las piezas por las españolas: K→R, Q→D, R→T, B→A, N→C. */
+export function enEspanol(san: string): string {
+  const letras: Record<string, string> = { K: 'R', Q: 'D', R: 'T', B: 'A', N: 'C' };
+  return san.replace(/[KQRBN]/g, (letra) => letras[letra] ?? letra);
+}
