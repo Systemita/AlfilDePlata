@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import type { Chess } from 'chess.js';
 import { Chessboard, defaultPieces } from 'react-chessboard';
+import madera from '../assets/tablero-madera.webp';
 import { destinosLegales, type Jugada, type PiezaCoronacion } from '../partida/partida';
 
 const CORONACIONES: { pieza: PiezaCoronacion; nombre: string }[] = [
@@ -44,8 +45,8 @@ export function Tablero({ juego, ultima, girado, alMover }: Props) {
 
   const estilos: Record<string, CSSProperties> = {};
   if (ultima) {
-    estilos[ultima.desde] = { background: 'rgb(255 210 26 / 45%)' };
-    estilos[ultima.hasta] = { background: 'rgb(255 210 26 / 65%)' };
+    estilos[ultima.desde] = { background: 'rgb(255 214 40 / 50%)' };
+    estilos[ultima.hasta] = { background: 'rgb(255 214 40 / 68%)' };
   }
   if (elegida) estilos[elegida] = { background: '#ffd21a' };
   for (const { to, captured } of destinos) {
@@ -65,10 +66,12 @@ export function Tablero({ juego, ultima, girado, alMover }: Props) {
           position: juego.fen(),
           boardOrientation: girado ? 'black' : 'white',
           squareStyles: estilos,
-          lightSquareStyle: { backgroundColor: '#f1f1ef' },
-          darkSquareStyle: { backgroundColor: '#9b9fa3' },
-          lightSquareNotationStyle: { color: '#4a4a4a' },
-          darkSquareNotationStyle: { color: '#1f1f1f' },
+          // La imagen trae las 64 casillas dibujadas; sirve igual con el tablero girado.
+          boardStyle: { background: `url("${madera}") 0 0 / 100% 100%` },
+          lightSquareStyle: { backgroundColor: 'transparent' },
+          darkSquareStyle: { backgroundColor: 'transparent' },
+          lightSquareNotationStyle: { color: '#5a3014', fontWeight: 700 },
+          darkSquareNotationStyle: { color: '#fff3dc', fontWeight: 700 },
           dropSquareStyle: { boxShadow: 'inset 0 0 0 4px #ffd21a' },
           dragActivationDistance: 4,
           canDragPiece: ({ piece }) => !terminada && !coronando && piece.pieceType[0] === juego.turn(),

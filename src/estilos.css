@@ -46,7 +46,7 @@ button:disabled { opacity: .45; cursor: default; }
 .clase header button { flex: none; }
 .clase header button:hover { background: var(--fondo); }
 .clase main { flex: 1; display: grid; grid-template-columns: minmax(0, calc(100dvh - 120px)) minmax(250px, 340px); justify-content: center; align-items: start; gap: 24px; padding: 24px max(16px, 2.5vw); }
-.tablero { position: relative; width: 100%; border: 6px solid #4a4a4a; border-radius: 10px; background: #4a4a4a; touch-action: manipulation; }
+.tablero { position: relative; width: 100%; border: 10px solid #5a3014; border-radius: 10px; background: #5a3014; box-shadow: inset 0 0 0 2px #c98f52, 0 6px 18px rgb(0 0 0 / 25%); touch-action: manipulation; }
 .clase aside { align-self: stretch; display: flex; flex-direction: column; gap: 14px; padding: 20px; border: 1px solid var(--linea); border-radius: 10px; }
 .estado { font: 700 24px/1.15 var(--titulo); }
 .controles { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -74,7 +74,7 @@ button:disabled { opacity: .45; cursor: default; }
   .clase header img { width: 40px; }
   .clase header strong { font-size: 20px; }
   .clase main { grid-template-columns: minmax(0, max(420px, 100dvh - 330px)); gap: 12px; padding: 8px; align-content: start; }
-  .tablero { border-width: 4px; }
+  .tablero { border-width: 5px; }
   .clase aside { padding: 14px; }
   .clase ol { flex: none; max-height: 220px; }
 }
