@@ -6,8 +6,8 @@ Se trabaja punto por punto: el dueño prueba cada avance, pide cambios y solo se
 
 | # | Punto | Estado |
 |---|---|---|
-| 1 | Base y diseño: entrada, colores y tablero | Por aprobar |
-| 2 | Acceso con nombre y contraseña, entrada del profesor | Pendiente |
+| 1 | Base y diseño: entrada, colores y tablero | Hecho |
+| 2 | Acceso con nombre y contraseña, entrada del profesor | Por aprobar |
 | 3 | Tablero compartido en vivo y publicación en internet | Pendiente |
 | 4 | Levantar la mano y permiso para mover | Pendiente |
 | 5 | Avatares graciosos de piezas | Pendiente |
@@ -20,6 +20,9 @@ Se trabaja punto por punto: el dueño prueba cada avance, pide cambios y solo se
 **Acceso**
 - El estudiante escribe un nombre cualquiera y la contraseña de la clase, que el profesor puede cambiar. No hay salas.
 - El profesor da tres clics seguidos en el escudo y llega a una página que pide la contraseña de admin. El servidor comprueba las contraseñas.
+- Si el nombre ya está en uso, se avisa para que agregue la inicial del apellido.
+- Al cambiar la contraseña de la clase, los que están dentro siguen; los nuevos usan la nueva.
+- El profesor puede sacar a un estudiante y cambiar la contraseña de admin.
 - La página del profesor es distinta a la del estudiante y tiene los botones de las herramientas.
 
 **Tablero de la clase**
@@ -35,6 +38,11 @@ Se trabaja punto por punto: el dueño prueba cada avance, pide cambios y solo se
 - Hasta dos partidas a la vez, ambas visibles en la pantalla del profesor. Solo mueven los dos jugadores y el profesor.
 - Reglas completas y reloj programado por el profesor.
 - Se permite hacer una jugada ilegal: se para el reloj y se bloquea el tablero, menos para el profesor, que elige entre sumar tiempo, perdonar o finalizar. Finalizar solo está disponible desde la segunda ilegal.
+
+## Para tener en cuenta en el punto 3
+
+- El alojamiento debe conservar la carpeta `datos/` entre reinicios; si no, se pierden los cambios de contraseña.
+- Detrás de un proxy, el límite de intentos (`servidor/intentos.ts`) debe usar la dirección real del visitante.
 
 ## Supuestos por confirmar al llegar a cada punto
 

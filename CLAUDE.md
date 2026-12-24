@@ -4,13 +4,21 @@ Aplicación web para dar clases de ajedrez en línea. Los requisitos y el avance
 
 ## Tecnología y comandos
 
-React, TypeScript y Vite; `chess.js` para las reglas y `react-chessboard` para el tablero. El servidor (Node.js con Socket.IO) llega en los puntos 2 y 3.
+React, TypeScript y Vite; `chess.js` para las reglas y `react-chessboard` para el tablero. Servidor en Node.js (22.18 o superior) con Socket.IO; ejecuta TypeScript directamente, sin compilar.
+
+- `src/`: lo que ve el navegador. `servidor/`: el servidor. `compartido/`: mensajes y reglas de la clase, que usan ambos.
+- `compartido/aula.ts` decide quién entra y qué puede hacer cada uno. Los permisos se comprueban siempre ahí, no solo en la pantalla.
+- La vista previa usa esas mismas reglas dentro del navegador, con estudiantes y contraseñas de ejemplo (`src/conexion/vista.ts`).
+
+Comandos:
 
 - `npm install`: instala las dependencias.
-- `npm run dev`: abre la app en modo desarrollo.
+- `npm run dev`: abre la app y el servidor en http://localhost:3000. Antes, copiar `.env.example` como `.env` y poner las contraseñas iniciales.
 - `npm test`: ejecuta las pruebas.
-- `npm run build`: comprueba los tipos y genera la app en `dist/`.
+- `npm run build` y `npm start`: genera la app en `dist/` y arranca el servidor definitivo.
 - `npm run build:vista`: genera un solo HTML en `dist-vista/` para compartir una vista previa.
+
+Las contraseñas se guardan cifradas en `datos/claves.json`, que no se sube. Una vez creado, manda sobre `.env`. Si se olvida la de admin, borrar ese archivo y reiniciar: se vuelven a usar las de `.env`.
 
 El fondo es blanco y los colores del club (variables en `src/estilos.css`) se usan solo en el banner y los botones; la excepción es el tablero, verde con veta de madera. El escudo original está en `recursos/`.
 

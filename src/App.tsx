@@ -1,13 +1,44 @@
 import { useState } from 'react';
-import { Entrada } from './componentes/Entrada';
-import { Clase } from './componentes/Clase';
+import { useSesion } from './conexion/useSesion.ts';
+import { AccesoProfesor } from './componentes/AccesoProfesor.tsx';
+import { Entrada } from './componentes/Entrada.tsx';
+import { PaginaEstudiante } from './componentes/PaginaEstudiante.tsx';
+import { PaginaProfesor } from './componentes/PaginaProfesor.tsx';
 
 export function App() {
-  const [nombre, setNombre] = useState<string | null>(null);
+  const { sesion, estudiantes, conectado, reanudando, motivo, pedir, salir } = useSesion();
+  const [accesoProfesor, setAccesoProfesor] = useState(false);
 
-  return nombre === null ? (
-    <Entrada alEntrar={setNombre} />
-  ) : (
-    <Clase nombre={nombre} alSalir={() => setNombre(null)} />
+  function pantalla() {
+    if (reanudando) return <p className="cargando">Volviendo a la clase…</p>;
+    if (sesion?.papel === 'profesor') {
+      return (
+        <PaginaProfesor
+          estudiantes={estudiantes}
+          pedir={pedir}
+          alSalir={() => {
+            // Al salir se vuelve a la entrada normal, para no dejar a la vista la del profesor.
+            setAccesoProfesor(false);
+            salir();
+          }}
+        />
+      );
+    }
+    if (sesion) return <PaginaEstudiante nombre={sesion.nombre} alSalir={salir} />;
+    if (accesoProfesor) {
+      return <AccesoProfesor motivo={motivo} pedir={pedir} alVolver={() => setAccesoProfesor(false)} />;
+    }
+    return <Entrada motivo={motivo} pedir={pedir} alDescubrirProfesor={() => setAccesoProfesor(true)} />;
+  }
+
+  return (
+    <>
+      {!conectado && (
+        <p className="sin-conexion" role="status">
+          Sin conexión. Reconectando…
+        </p>
+      )}
+      {pantalla()}
+    </>
   );
 }

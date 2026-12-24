@@ -1,53 +1,77 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState } from 'react';
+import { LARGO_MAXIMO_NOMBRE } from '../../compartido/protocolo.ts';
 import escudo from '../assets/escudo.webp';
+import { ES_VISTA, type Pedir } from '../conexion/useSesion.ts';
+import { CLAVES_EJEMPLO } from '../conexion/vista.ts';
+import { CampoClave } from './CampoClave.tsx';
+import { Formulario } from './Formulario.tsx';
 
-const LARGO_MAXIMO_NOMBRE = 20;
+const CLICS_SECRETOS = 3;
+const PAUSA_MAXIMA_ENTRE_CLICS_MS = 700;
 
-export function Entrada({ alEntrar }: { alEntrar: (nombre: string) => void }) {
+interface Props {
+  motivo: string;
+  pedir: Pedir;
+  alDescubrirProfesor: () => void;
+}
+
+export function Entrada({ motivo, pedir, alDescubrirProfesor }: Props) {
   const [nombre, setNombre] = useState('');
-  const [aviso, setAviso] = useState('');
+  const [clave, setClave] = useState('');
+  const clics = useRef({ cantidad: 0, ultimo: 0 });
 
-  function enviar(evento: FormEvent) {
-    evento.preventDefault();
-    const limpio = nombre.trim();
-    if (!limpio) {
-      setAviso('Escribe tu nombre para que te reconozcan en la clase.');
-      return;
-    }
-    alEntrar(limpio);
+  // Tres clics seguidos en el escudo llevan a la entrada del profesor.
+  function tocarEscudo(momento: number) {
+    const seguido = momento - clics.current.ultimo < PAUSA_MAXIMA_ENTRE_CLICS_MS;
+    clics.current = { cantidad: seguido ? clics.current.cantidad + 1 : 1, ultimo: momento };
+    if (clics.current.cantidad >= CLICS_SECRETOS) alDescubrirProfesor();
   }
 
   return (
     <main className="entrada">
       <div className="entrada-escudo">
-        <img src={escudo} width={720} height={812} alt="Escudo del club Alfil de Plata, 2025, Soná" />
-      </div>
-      <form className="entrada-formulario" onSubmit={enviar} noValidate>
-        <h1>Entra a la clase</h1>
-        <label htmlFor="nombre">Tu nombre</label>
-        <input
-          id="nombre"
-          value={nombre}
-          onChange={(e) => {
-            setNombre(e.target.value);
-            setAviso('');
-          }}
-          maxLength={LARGO_MAXIMO_NOMBRE}
-          autoComplete="nickname"
-          aria-invalid={aviso !== ''}
-          aria-describedby="aviso-nombre"
+        <img
+          src={escudo}
+          width={720}
+          height={812}
+          alt="Escudo del club Alfil de Plata, 2025, Soná"
+          draggable={false}
+          onClick={(e) => tocarEscudo(e.timeStamp)}
         />
-        <p id="aviso-nombre" className="aviso" role="alert">
-          {aviso}
-        </p>
-        <label htmlFor="clave">Contraseña de la clase</label>
-        {/* Punto 2 del plan: la contraseña la comprobará el servidor. */}
-        <input id="clave" type="password" autoComplete="off" aria-describedby="nota-clave" />
-        <p id="nota-clave" className="nota">
-          Vista previa: la contraseña todavía no se comprueba. Déjala vacía.
-        </p>
-        <button className="principal">Entrar</button>
-      </form>
+      </div>
+      <Formulario
+        key={motivo}
+        className="entrada-formulario"
+        boton="Entrar"
+        pedir={pedir}
+        avisoInicial={motivo}
+        preparar={() =>
+          !nombre.trim()
+            ? 'Escribe tu nombre para que te reconozcan en la clase.'
+            : !clave
+              ? 'Escribe la contraseña que te dio el profesor.'
+              : { tipo: 'entrar', nombre, clave }
+        }
+      >
+        <h1>Entra a la clase</h1>
+        <div className="campo">
+          <label htmlFor="nombre">Tu nombre</label>
+          <input
+            id="nombre"
+            value={nombre}
+            onChange={(e) => setNombre(e.target.value)}
+            maxLength={LARGO_MAXIMO_NOMBRE}
+            autoComplete="nickname"
+          />
+        </div>
+        <CampoClave etiqueta="Contraseña de la clase" valor={clave} alCambiar={setClave} />
+        {ES_VISTA && (
+          <p className="nota">
+            Vista previa: la contraseña es <b>{CLAVES_EJEMPLO.clase}</b>. Para ver el aviso de nombre repetido, entra como
+            «Ana».
+          </p>
+        )}
+      </Formulario>
     </main>
   );
 }

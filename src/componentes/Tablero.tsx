@@ -2,7 +2,7 @@ import { useState, type CSSProperties } from 'react';
 import type { Chess } from 'chess.js';
 import { Chessboard, defaultPieces } from 'react-chessboard';
 import fondoTablero from '../assets/tablero-verde.webp';
-import { destinosLegales, type Jugada, type PiezaCoronacion } from '../partida/partida';
+import { destinosLegales, type Jugada, type PiezaCoronacion } from '../partida/partida.ts';
 
 const CORONACIONES: { pieza: PiezaCoronacion; nombre: string }[] = [
   { pieza: 'q', nombre: 'Dama' },

@@ -16,13 +16,17 @@
 * { box-sizing: border-box; min-width: 0; }
 html, body, #root { height: 100%; }
 body { margin: 0; background: var(--fondo); color: var(--texto); font: 500 16px/1.5 'Montserrat', system-ui, sans-serif; overflow-x: clip; }
-h1, h2, p, ol { margin: 0; padding: 0; }
+h1, h2, p, ol, ul { margin: 0; padding: 0; }
 h1, h2, header strong { font-family: var(--titulo); font-weight: 700; line-height: 1.05; }
 img { max-width: 100%; height: auto; }
 button, input { font: inherit; }
 button { min-height: 44px; padding: 8px 16px; border: 2px solid var(--verde); border-radius: 8px; background: var(--verde); color: #fff; font-weight: 700; cursor: pointer; }
 button:hover:not(:disabled) { background: var(--amarillo); color: var(--marron); }
 button:disabled { opacity: .45; cursor: default; }
+.secundario { background: var(--fondo); color: var(--verde); }
+.peligro, .peligro:hover:not(:disabled) { background: var(--error); border-color: var(--error); color: #fff; }
+.cargando { min-height: 100%; display: grid; place-items: center; }
+.sin-conexion { position: fixed; inset: auto 0 0; z-index: 30; padding: 10px 16px; background: var(--texto); color: #fff; font-weight: 700; text-align: center; }
 :focus-visible { outline: 3px solid var(--texto); outline-offset: 2px; }
 .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
@@ -31,12 +35,18 @@ button:disabled { opacity: .45; cursor: default; }
 .entrada-escudo img { width: min(100%, 520px, 74vh); }
 .entrada-formulario { align-self: center; justify-self: center; width: 100%; max-width: 460px; padding: 32px; display: grid; }
 .entrada-formulario h1 { font-size: clamp(34px, 4.4vw, 52px); margin-bottom: 28px; }
-.entrada-formulario label { font-weight: 700; margin-bottom: 6px; }
-.entrada-formulario input { min-height: 52px; padding: 8px 14px; border: 2px solid var(--borde-campo); border-radius: 8px; background: var(--fondo); color: var(--texto); }
-.entrada-formulario input[aria-invalid='true'] { border-color: var(--error); }
-.aviso { min-height: 32px; padding-top: 4px; font-size: 14px; color: var(--error); }
-.nota { padding-top: 6px; font-size: 14px; }
-.principal { margin-top: 24px; min-height: 56px; font-size: 18px; }
+.entrada-escudo img { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.campo { display: grid; gap: 6px; margin-bottom: 16px; }
+.campo label { font-weight: 700; }
+.campo input { width: 100%; min-height: 50px; padding: 8px 14px; border: 2px solid var(--borde-campo); border-radius: 8px; background: var(--fondo); color: var(--texto); }
+.campo-clave { display: flex; gap: 8px; }
+.campo-clave button { flex: 0 0 92px; padding-inline: 6px; background: var(--fondo); color: var(--verde); }
+.aviso { font-size: 14px; font-weight: 700; color: var(--error); }
+.nota { font-size: 14px; }
+form .aviso { min-height: 24px; margin-block: 6px 10px; }
+.principal { width: 100%; min-height: 52px; }
+.acceso-profesor { min-height: 100%; display: grid; justify-items: center; align-content: center; padding: 24px 16px; }
+.acceso-profesor > img { width: min(150px, 24vh); }
 
 .clase { min-height: 100%; display: flex; flex-direction: column; }
 .clase header { display: flex; align-items: center; gap: 12px; padding: 6px max(16px, 2.5vw); background: var(--amarillo); color: var(--marron); }
@@ -48,14 +58,24 @@ button:disabled { opacity: .45; cursor: default; }
 .clase main { flex: 1; display: grid; grid-template-columns: minmax(0, calc(100dvh - 120px)) minmax(250px, 340px); justify-content: center; align-items: start; gap: 24px; padding: 24px max(16px, 2.5vw); }
 .tablero { position: relative; width: 100%; border: 10px solid #5a3014; border-radius: 10px; background: #5a3014; box-shadow: inset 0 0 0 2px #c98f52, 0 6px 18px rgb(0 0 0 / 25%); touch-action: manipulation; }
 .clase aside { align-self: stretch; display: flex; flex-direction: column; gap: 14px; padding: 20px; border: 1px solid var(--linea); border-radius: 10px; }
+.clase aside section { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--linea); }
 .estado { font: 700 24px/1.15 var(--titulo); }
 .controles { display: flex; flex-wrap: wrap; gap: 8px; }
 .controles button { flex: 1 1 auto; }
-.clase h2 { font-size: 20px; padding-top: 14px; border-top: 1px solid var(--linea); }
-.clase ol { list-style: none; flex: 1 1 200px; min-height: 120px; max-height: calc(100dvh - 370px); overflow-y: auto; }
-.clase li { display: grid; grid-template-columns: 40px 1fr 1fr; padding: 5px 0; }
-.clase li:nth-child(even) { background: var(--suave); }
-.clase li span { padding-left: 6px; }
+.clase h2 { font-size: 20px; }
+.estudiantes { list-style: none; max-height: 300px; overflow-y: auto; }
+.estudiantes li { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--linea); }
+.estudiantes li:last-child { border: 0; }
+.estudiantes span { flex: 1; display: grid; line-height: 1.25; overflow-wrap: anywhere; }
+.estudiantes button { flex: none; }
+.claves summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+.claves summary::before { content: '+'; width: 24px; font-size: 20px; }
+.claves details[open] summary::before { content: '−'; }
+.claves details p[role='status']:not(:empty) { padding-block: 10px; }
+.jugadas { list-style: none; max-height: 240px; overflow-y: auto; }
+.jugadas li { display: grid; grid-template-columns: 40px 1fr 1fr; padding: 5px 0; }
+.jugadas li:nth-child(even) { background: var(--suave); }
+.jugadas li span { padding-left: 6px; }
 
 .coronacion { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: rgb(0 0 0 / 55%); }
 .coronacion > div { width: min(90%, 380px); display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px; border-radius: 10px; background: var(--fondo); }
@@ -76,6 +96,5 @@ button:disabled { opacity: .45; cursor: default; }
   .clase main { grid-template-columns: minmax(0, max(420px, 100dvh - 330px)); gap: 12px; padding: 8px; align-content: start; }
   .tablero { border-width: 5px; }
   .clase aside { padding: 14px; }
-  .clase ol { flex: none; max-height: 220px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
