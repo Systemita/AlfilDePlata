@@ -52,8 +52,8 @@ export function Tablero({ juego, ultima, girado, alMover }: Props) {
     estilos[to] = {
       ...estilos[to],
       backgroundImage: captured
-        ? 'radial-gradient(circle, transparent 58%, rgb(59 42 8 / 55%) 60%)'
-        : 'radial-gradient(circle, rgb(59 42 8 / 50%) 17%, transparent 19%)',
+        ? 'radial-gradient(circle, transparent 58%, rgb(31 31 31 / 55%) 60%)'
+        : 'radial-gradient(circle, rgb(31 31 31 / 50%) 17%, transparent 19%)',
     };
   }
 
@@ -65,10 +65,10 @@ export function Tablero({ juego, ultima, girado, alMover }: Props) {
           position: juego.fen(),
           boardOrientation: girado ? 'black' : 'white',
           squareStyles: estilos,
-          lightSquareStyle: { backgroundColor: '#f7efcf' },
-          darkSquareStyle: { backgroundColor: '#5a9657' },
-          lightSquareNotationStyle: { color: '#0b4a16' },
-          darkSquareNotationStyle: { color: '#fff' },
+          lightSquareStyle: { backgroundColor: '#f1f1ef' },
+          darkSquareStyle: { backgroundColor: '#9b9fa3' },
+          lightSquareNotationStyle: { color: '#4a4a4a' },
+          darkSquareNotationStyle: { color: '#1f1f1f' },
           dropSquareStyle: { boxShadow: 'inset 0 0 0 4px #ffd21a' },
           dragActivationDistance: 4,
           canDragPiece: ({ piece }) => !terminada && !coronando && piece.pieceType[0] === juego.turn(),
