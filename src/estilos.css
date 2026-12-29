@@ -88,7 +88,8 @@ form .aviso { min-height: 24px; margin-block: 6px 10px; }
 .veredicto .mal { color: var(--error); animation: golpe .35s; }
 .veredicto .bien { color: #146c2e; }
 @keyframes golpe { 0% { transform: scale(.3); } 60% { transform: scale(1.25); } }
-.herramientas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.herramientas { display: grid; grid-template-columns: repeat(3, auto); gap: 8px; }
+.herramientas button { padding-inline: 8px; }
 .herramientas button:not([aria-pressed='true']) { background: var(--fondo); color: var(--verde); }
 .turno button { flex: none; }
 .clase aside .campo { margin: 0; }
@@ -105,6 +106,50 @@ form .aviso { min-height: 24px; margin-block: 6px 10px; }
 .problemas li:last-child { border: 0; }
 .problemas span { flex: 1 1 100%; display: grid; line-height: 1.25; overflow-wrap: anywhere; }
 .problemas button { flex: 1 1 auto; padding-inline: 10px; font-size: 14px; }
+/* Partidas entre estudiantes */
+.clase main.con-relojes { grid-template-columns: minmax(0, calc(100dvh - 250px)) minmax(290px, 400px); }
+.partida { position: relative; display: grid; gap: 6px; }
+.jugador { display: flex; align-items: center; gap: 10px; min-height: 46px; font-weight: 700; }
+.jugador .avatar { width: 38px; height: 38px; }
+.jugador > span { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; line-height: 1.2; overflow-wrap: anywhere; }
+.jugador small { font-weight: 600; }
+.jugador b { flex: none; min-width: 78px; padding: 4px 10px; border-radius: 8px; background: var(--suave); font-size: 22px; line-height: 1.4; text-align: center; font-variant-numeric: tabular-nums; }
+.jugador .corre { background: var(--texto); color: #fff; }
+.jugador .corre.poco { background: var(--error); }
+.partida-estado { min-height: 26px; font-weight: 700; text-align: center; }
+.partida-estado.ilegal { color: var(--error); }
+.zona-partida { position: relative; }
+.zona-partida.gris .tablero { filter: grayscale(1) brightness(.5); }
+.cartel { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; gap: 10px; padding: 16px; color: #fff; font-weight: 700; text-align: center; text-shadow: 0 2px 8px #000, 0 0 3px #000; }
+.cartel strong { font: 700 clamp(22px, 4vmin, 40px)/1.1 var(--titulo); }
+.clase main.lobby { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 18px; }
+.lobby > * { width: min(100%, 1100px); }
+.lobby h1 { font-size: 32px; }
+.lobby h1, .lobby > p { text-align: center; }
+.partidas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 24px; justify-content: center; }
+.partidas > * { width: 100%; max-width: max(280px, 100dvh - 400px); margin-inline: auto; }
+.abrir { position: absolute; inset: 0; z-index: 10; width: 100%; background: none !important; border-color: transparent; }
+.abrir:hover { border-color: var(--amarillo) !important; }
+.paso { display: flex; align-items: center; justify-content: center; gap: 14px; font-weight: 700; }
+.paso button { font-size: 20px; min-width: 60px; }
+.panel { display: grid; gap: 14px; padding: 20px; border: 1px solid var(--linea); border-radius: 10px; }
+.lobby .panel { max-width: 720px; }
+.panel h2 { font-size: 20px; }
+.alerta { display: grid; gap: 10px; padding: 14px; border: 3px solid var(--error); border-radius: 10px; }
+.alerta p { font-weight: 700; }
+.alerta label, .reloj-ajustes label { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.alerta input, .reloj-ajustes input { width: 84px; min-height: 44px; padding: 6px 10px; border: 2px solid var(--borde-campo); border-radius: 8px; }
+.reloj-ajustes { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+.resultado { padding: 14px; border-radius: 10px; background: var(--texto); color: #fff; font: 700 24px/1.2 var(--titulo); text-align: center; }
+.fichas { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.fichas button { width: 100%; height: 100%; display: flex; align-items: center; gap: 8px; padding: 6px 10px; text-align: left; overflow-wrap: anywhere; }
+.fichas button:not([aria-pressed='true']) { background: var(--fondo); color: var(--texto); border-color: var(--linea); }
+.parejas { list-style: none; display: grid; gap: 8px; }
+.parejas li { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.parejas span { flex: 1; overflow-wrap: anywhere; }
+.reloj-profe { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.reloj-profe span { flex: 1; overflow-wrap: anywhere; }
+.reloj-profe button { padding-inline: 10px; font-size: 14px; }
 .tabla { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .tabla th { padding: 4px; font-size: 14px; text-align: right; }
 .tabla td { padding: 6px 4px; border-top: 1px solid var(--linea); text-align: right; }
@@ -123,7 +168,7 @@ form .aviso { min-height: 24px; margin-block: 6px 10px; }
 .clase h2 { font-size: 20px; }
 .estudiantes { list-style: none; max-height: 300px; overflow-y: auto; }
 .titulo-estudiantes { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.clase aside .secundario[aria-pressed] { background: var(--fondo); color: var(--verde); font-size: 14px; }
+.titulo-estudiantes .secundario[aria-pressed] { background: var(--fondo); color: var(--verde); font-size: 14px; }
 .estudiantes li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; border-bottom: 1px solid var(--linea); }
 .estudiantes li:last-child { border: 0; }
 .estudiantes .con-mano { background: #fff3bf; }
@@ -156,6 +201,7 @@ form .aviso { min-height: 24px; margin-block: 6px 10px; }
   .clase header strong { font-size: 20px; }
   .clase main { grid-template-columns: minmax(0, max(420px, 100dvh - 330px)); gap: 12px; padding: 8px; align-content: start; }
   .clase main.con-veredicto, .clase main.con-veredicto:not(:has(aside)) { grid-template-columns: minmax(0, max(420px, 100dvh - 400px)); }
+  .clase main.con-relojes { grid-template-columns: minmax(0, max(420px, 100dvh - 460px)); }
   .tablero { border-width: 5px; }
   .clase aside { padding: 14px; }
   .estudiantes { max-height: none; }

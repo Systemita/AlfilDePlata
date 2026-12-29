@@ -37,7 +37,7 @@ export function ProblemaEstudiante(props: Props) {
 
   if (problema === 'preparando') {
     return (
-      <Marco quien={nombre} avatar={avatar} alSalir={alSalir} conVeredicto>
+      <Marco quien={nombre} avatar={avatar} alSalir={alSalir} distribucion="con-veredicto">
         <div className="preparando">
           <Tablero juego={POSICION_INICIAL} girado={false} />
           <h1 role="status">Preparando problema…</h1>
@@ -49,7 +49,7 @@ export function ProblemaEstudiante(props: Props) {
   const entreTodos = problema.modo === 'todos';
   const meToca = !entreTodos || turno?.esTuyo === true;
   return (
-    <Marco quien={nombre} avatar={avatar} alSalir={alSalir} conVeredicto>
+    <Marco quien={nombre} avatar={avatar} alSalir={alSalir} distribucion="con-veredicto">
       <h1 className="oculto">Problema</h1>
       <TableroProblema
         key={problema.numero}

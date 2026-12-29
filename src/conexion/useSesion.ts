@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   TABLERO_INICIAL,
   type Companero,
   type EstadoTablero,
+  type PartidaVisible,
+  type VersusVisible,
   type Problema,
   type RondaVisible,
   type Estudiante,
@@ -34,6 +36,12 @@ export type TurnoLocal = TurnoVisible & { hasta: number };
 /** `hasta`: cuándo se acaba el contrarreloj, según el reloj de esta pantalla. */
 export type RondaLocal = RondaVisible & { hasta: number };
 export type ProblemaLocal = 'preparando' | RondaLocal | null;
+/** `recibida`: cuándo llegó, según el reloj de esta pantalla; desde ahí se descuenta el tiempo. */
+export type PartidaLocal = PartidaVisible & { recibida: number };
+export interface VersusLocal {
+  ronda: VersusVisible;
+  partidas: PartidaLocal[];
+}
 /** Cambia el tablero de la clase y lo muestra ya, sin esperar al servidor. */
 export type CambiarTablero = (peticion: PeticionTablero, anticipado: EstadoTablero) => void;
 export type Pedir = (peticion: Peticion) => Promise<Respuesta>;
@@ -49,6 +57,8 @@ export function useSesion() {
   const [turno, setTurno] = useState<TurnoLocal | null>(null);
   const [problema, setProblema] = useState<ProblemaLocal>(null);
   const [problemas, setProblemas] = useState<Problema[]>([]);
+  const [ronda, setRonda] = useState<VersusVisible | null>(null);
+  const [partidas, setPartidas] = useState<Record<string, PartidaLocal>>({});
   const [mano, setMano] = useState(false);
   const huboCorte = useRef(false);
   const confirmado = useRef<EstadoTablero>(TABLERO_INICIAL);
@@ -80,7 +90,13 @@ export function useSesion() {
           else if (aviso.tipo === 'turno') {
             setTurno(aviso.turno && { ...aviso.turno, hasta: performance.now() + aviso.turno.restanteMs });
           } else if (aviso.tipo === 'problemas') setProblemas(aviso.lista);
-          else if (aviso.tipo === 'problema') {
+          else if (aviso.tipo === 'versus') {
+            setRonda(aviso.versus);
+            if (!aviso.versus) setPartidas({});
+          } else if (aviso.tipo === 'partida') {
+            const partida = { ...aviso.partida, recibida: performance.now() };
+            setPartidas((antes) => ({ ...antes, [partida.id]: partida }));
+          } else if (aviso.tipo === 'problema') {
             const p = aviso.problema;
             setProblema(typeof p === 'object' && p ? { ...p, hasta: performance.now() + (p.restanteMs ?? 0) } : p);
           } else if (aviso.tipo === 'mano') setMano(aviso.levantada);
@@ -117,7 +133,13 @@ export function useSesion() {
     cerrar('');
   }, [cerrar]);
 
+  const versus = useMemo<VersusLocal | null>(
+    () => ronda && { ronda, partidas: ronda.partidas.flatMap((id) => partidas[id] ?? []) },
+    [ronda, partidas],
+  );
+
   return {
+    versus,
     sesion,
     turno,
     mano,

@@ -5,6 +5,7 @@ import { avatarAlAzar, esAvatar, type IdAvatar } from './avatares.ts';
 import { leerProblema, Ronda } from './problemas.ts';
 import { leerJugada, TableroClase } from './tableroClase.ts';
 import { Turno } from './turno.ts';
+import { comparable, emparejar, Historial, Versus } from './versus.ts';
 import {
   LARGO_MAXIMO_CLAVE,
   LARGO_MAXIMO_NOMBRE,
@@ -13,7 +14,9 @@ import {
   type CualClave,
   type Peticion,
   type PeticionProblema,
+  type PeticionJugador,
   type PeticionTablero,
+  type PeticionVersus,
   type Problema,
   type Respuesta,
   type Sesion,
@@ -43,8 +46,6 @@ const MAXIMO_PROBLEMAS = 100;
 
 const error = (texto: string): Respuesta => ({ ok: false, error: texto });
 const limpiar = (nombre: string) => nombre.trim().replace(/\s+/g, ' ');
-/** "José", "jose" y "JOSE" cuentan como el mismo nombre. */
-const comparable = (nombre: string) => nombre.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 export class Aula {
   private readonly claves: Claves;
@@ -58,6 +59,8 @@ export class Aula {
   private ronda: Ronda | null = null;
   private preparando = false;
   private rondas = 0;
+  private versus: Versus | null = null;
+  private readonly historial = new Historial();
 
   constructor(claves: Claves, espera = ESPERA_RECONEXION_MS) {
     this.claves = claves;
@@ -107,6 +110,16 @@ export class Aula {
       case 'mostrarSolucion':
       case 'cerrarProblema':
         return this.dirigirProblemas(puerta, peticion);
+      case 'jugar':
+      case 'rendirse':
+      case 'tablas':
+        return this.jugar(puerta, peticion);
+      case 'empezarVersus':
+      case 'cerrarVersus':
+      case 'pausarTodas':
+      case 'atender':
+      case 'dirigirPartida':
+        return this.dirigirVersus(puerta, peticion);
       case 'mover':
       case 'deshacer':
       case 'reiniciar':
@@ -126,6 +139,7 @@ export class Aula {
     persona.puerta = null;
     persona.retiro = setTimeout(() => this.retirar(persona), this.espera[persona.papel]);
     this.avisarLista();
+    this.avisarPartidaDe(persona);
   }
 
   private async entrar(puerta: Puerta, nombreEscrito: unknown, clave: unknown, avatar: unknown): Promise<Respuesta> {
@@ -160,6 +174,7 @@ export class Aula {
     this.avisarLista();
     this.ponerAlDia(puerta);
     if (this.ronda) this.avisarProblema();
+    this.avisarPartidaDe(persona);
     return { ok: true, sesion: this.sesionDe(persona) };
   }
 
@@ -178,6 +193,7 @@ export class Aula {
     puerta.persona = persona;
     this.avisarLista();
     this.ponerAlDia(puerta);
+    this.avisarPartidaDe(persona);
     return { ok: true, sesion: this.sesionDe(persona) };
   }
 
@@ -185,7 +201,7 @@ export class Aula {
     const persona = puerta.persona;
     if (!persona) return error('Primero hay que entrar a la clase.');
     const esProfesor = persona.papel === 'profesor';
-    const puedeMover = peticion.tipo === 'mover' && this.turno?.persona === persona && !this.enProblemas;
+    const puedeMover = peticion.tipo === 'mover' && this.turno?.persona === persona && !this.enProblemas && !this.versus;
     const problema =
       esProfesor || puedeMover
         ? this.tablero.cambiar(peticion, !esProfesor)
@@ -236,6 +252,9 @@ export class Aula {
 
   private dirigirProblemas(puerta: Puerta, peticion: PeticionProblema): Respuesta {
     if (puerta.persona?.papel !== 'profesor') return error('Solo el profesor puede hacer esto.');
+    if (this.versus && (peticion.tipo === 'prepararProblema' || peticion.tipo === 'habilitarProblema')) {
+      return error('Primero hay que terminar las partidas.');
+    }
     switch (peticion.tipo) {
       case 'prepararProblema':
         if (this.ronda) return error('Hay un problema en marcha.');
@@ -328,6 +347,121 @@ export class Aula {
     puerta.avisar({ tipo: 'problema', problema: problema ?? (this.preparando ? 'preparando' : null) });
   }
 
+  private dirigirVersus(puerta: Puerta, peticion: PeticionVersus): Respuesta {
+    if (puerta.persona?.papel !== 'profesor') return error('Solo el profesor puede hacer esto.');
+    if (peticion.tipo === 'empezarVersus') return this.empezarVersus(peticion);
+    if (!this.versus) return error('No hay partidas en marcha.');
+    switch (peticion.tipo) {
+      case 'cerrarVersus':
+        this.cerrarVersus();
+        return { ok: true };
+      case 'pausarTodas':
+        this.versus.pausarTodas(peticion.pausadas === true);
+        return { ok: true };
+      case 'atender':
+        this.versus.atender(peticion.id);
+        return { ok: true };
+      case 'dirigirPartida': {
+        const problema = this.versus.dirigir(peticion.id, peticion.accion);
+        return problema ? error(problema) : { ok: true };
+      }
+    }
+  }
+
+  private empezarVersus({ parejas, sortearResto, minutos, segundos }: PeticionVersus & { tipo: 'empezarVersus' }): Respuesta {
+    if (this.ronda) return error('Primero cierra el problema.');
+    if (this.versus && !this.versus.terminada) return error('Todavía hay partidas en juego.');
+    if (typeof minutos !== 'number' || !(minutos >= 0.5 && minutos <= 180)) {
+      return error('Los minutos deben estar entre medio minuto y 180.');
+    }
+    if (typeof segundos !== 'number' || !(segundos >= 0 && segundos <= 60)) {
+      return error('Los segundos por jugada deben estar entre 0 y 60.');
+    }
+    if (!Array.isArray(parejas) || !parejas.every((p) => Array.isArray(p) && p.length === 2)) return error('Datos no válidos.');
+    const libres = new Map(this.de('estudiante').flatMap((p) => (p.puerta ? [[p.id, p] as const] : [])));
+    const aMano: [Persona, Persona][] = [];
+    for (const [idA, idB] of parejas) {
+      const [a, b] = [libres.get(idA), libres.get(idB)];
+      libres.delete(idA);
+      if (!a || !b || a === b) return error('Alguien de tus parejas ya no está conectado. Revísalas.');
+      libres.delete(idB);
+      aMano.push([a, b]);
+    }
+    const todas = [...aMano, ...(sortearResto === true ? emparejar([...libres.values()], this.historial) : [])];
+    if (todas.length === 0) return error('Hacen falta al menos dos estudiantes emparejados.');
+    this.historial.anotar(todas, this.de('estudiante'));
+
+    this.versus?.cerrar();
+    this.preparando = false;
+    this.terminarTurno();
+    this.avisarProblema();
+    for (const persona of this.de('estudiante')) {
+      persona.mano = null;
+      this.avisarMano(persona);
+    }
+    this.avisarLista();
+    let ultima = '';
+    const versus = new Versus(++this.rondas, todas, { inicialMs: minutos * 60_000, sumaMs: segundos * 1000 }, (id) => {
+      if (this.versus !== versus) return;
+      const partida = versus.partida(id);
+      if (partida) this.avisarPartida(partida.id);
+      // Quien termina pasa al Lobby y necesita las demás partidas, que hasta ahora no recibía.
+      if (partida?.resultado) {
+        for (const { puerta, nombre } of this.de('estudiante')) {
+          if (puerta && partida.colorDe(nombre)) this.mostrarVersus(puerta);
+        }
+      }
+      const actual = JSON.stringify(versus.visible(''));
+      if (actual !== ultima) this.avisarVersus();
+      ultima = actual;
+    });
+    this.versus = versus;
+    for (const { puerta } of this.personas.values()) if (puerta) this.mostrarVersus(puerta);
+    return { ok: true };
+  }
+
+  private cerrarVersus() {
+    this.versus?.cerrar();
+    this.versus = null;
+    this.avisarVersus();
+  }
+
+  private jugar(puerta: Puerta, peticion: PeticionJugador): Respuesta {
+    const persona = puerta.persona;
+    const problema = persona && this.versus ? this.versus.jugar(persona.nombre, peticion) : 'No tienes ninguna partida en juego.';
+    return problema ? error(problema) : { ok: true };
+  }
+
+  private estaConectado = (nombre: string) =>
+    this.de('estudiante').some((p) => p.puerta !== null && comparable(p.nombre) === comparable(nombre));
+
+  private avisarVersus() {
+    for (const { puerta, nombre } of this.personas.values()) {
+      puerta?.avisar({ tipo: 'versus', versus: this.versus?.visible(nombre) ?? null });
+    }
+  }
+
+  private avisarPartida(id: string) {
+    const partida = this.versus?.partida(id)?.visible(this.estaConectado);
+    if (!partida) return;
+    for (const { puerta, nombre } of this.personas.values()) {
+      if (!this.versus?.juegaOtra(nombre, id)) puerta?.avisar({ tipo: 'partida', partida });
+    }
+  }
+
+  /** Cambió la conexión de un jugador. */
+  private avisarPartidaDe(persona: Persona) {
+    const mia = persona.papel === 'estudiante' && this.versus?.visible(persona.nombre).mia;
+    if (mia) this.avisarPartida(mia.id);
+  }
+
+  private mostrarVersus(puerta: Puerta) {
+    if (!puerta.persona) return;
+    // Primero las partidas, para que al llegar la ronda ya se puedan dibujar.
+    for (const p of this.versus?.partidas ?? []) puerta.avisar({ tipo: 'partida', partida: p.visible(this.estaConectado) });
+    puerta.avisar({ tipo: 'versus', versus: this.versus?.visible(puerta.persona.nombre) ?? null });
+  }
+
   private levantarMano(puerta: Puerta, levantada: unknown): Respuesta {
     const persona = puerta.persona;
     if (persona?.papel !== 'estudiante') return error('Solo los estudiantes levantan la mano.');
@@ -340,7 +474,7 @@ export class Aula {
 
   private darPermiso(puerta: Puerta, id: unknown): Respuesta {
     if (puerta.persona?.papel !== 'profesor') return error('Solo el profesor puede hacer esto.');
-    if (this.preparando || (this.ronda && (this.ronda.modo === 'contrarreloj' || this.ronda.terminado))) {
+    if (this.versus || this.preparando || (this.ronda && (this.ronda.modo === 'contrarreloj' || this.ronda.terminado))) {
       return error('Ahora no hay un tablero en el que dar permiso.');
     }
     const persona = this.de('estudiante').find((p) => p.id === id);
@@ -402,6 +536,7 @@ export class Aula {
     this.mostrarTablero(puerta);
     this.mostrarTurno(puerta);
     this.mostrarProblema(puerta);
+    this.mostrarVersus(puerta);
     if (puerta.persona?.papel === 'profesor') puerta.avisar({ tipo: 'problemas', lista: this.problemas });
     if (puerta.persona) this.avisarMano(puerta.persona);
   }
@@ -462,6 +597,9 @@ export class Aula {
     // Sin profesor nadie podría sacar a la clase del problema.
     if (persona.papel === 'estudiante') this.revisarFinal();
     else if (this.enProblemas && this.de('profesor').length === 0) this.cerrarProblema();
+    // Las partidas siguen aunque falte alguien; se cierran cuando ya no queda nadie.
+    if (this.personas.size === 0) this.cerrarVersus();
+    else this.avisarPartidaDe(persona);
   }
 
   private de(papel: Persona['papel']) {

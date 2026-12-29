@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { reproducir } from '../../compartido/partida.ts';
 import {
-  MAXIMO_FLECHAS,
   SIN_MARCAS,
   TABLERO_INICIAL,
   type EstadoTablero,
@@ -10,19 +9,23 @@ import {
   type Marcas,
   type Problema,
 } from '../../compartido/protocolo.ts';
-import type { CambiarTablero, Pedir, ProblemaLocal, TurnoLocal } from '../conexion/useSesion.ts';
+import type { CambiarTablero, Pedir, ProblemaLocal, TurnoLocal, VersusLocal } from '../conexion/useSesion.ts';
 import { AvisoTurno } from './AvisoTurno.tsx';
 import { CambiarClaves } from './CambiarClaves.tsx';
 import { Estado } from './Estado.tsx';
 import { ListaEstudiantes } from './ListaEstudiantes.tsx';
 import { ListaJugadas } from './ListaJugadas.tsx';
+import { ArmarPartidas, RONDA_NUEVA } from './ArmarPartidas.tsx';
+import { alternarDibujo } from './dibujo.ts';
 import { Marco } from './Marco.tsx';
 import { BORRADOR_VACIO, PrepararProblema } from './PrepararProblema.tsx';
 import { RondaProfesor } from './RondaProfesor.tsx';
 import { Tablero } from './Tablero.tsx';
+import { VersusProfesor } from './VersusProfesor.tsx';
 
 interface Props {
   tablero: EstadoTablero;
+  versus: VersusLocal | null;
   problema: ProblemaLocal;
   problemas: Problema[];
   turno: TurnoLocal | null;
@@ -35,6 +38,7 @@ interface Props {
 
 export function PaginaProfesor({
   tablero,
+  versus,
   problema,
   problemas,
   turno,
@@ -44,7 +48,10 @@ export function PaginaProfesor({
   pedir,
   alSalir,
 }: Props) {
-  const [enProblemas, setEnProblemas] = useState(false);
+  const [herramienta, setHerramienta] = useState<'tablero' | 'problemas' | 'versus'>('tablero');
+  const [ajustes, setAjustes] = useState(RONDA_NUEVA);
+  /** Ronda tras la que se está preparando otra. */
+  const [armandoTras, setArmandoTras] = useState<number | null>(null);
   const [borrador, setBorrador] = useState(BORRADOR_VACIO);
   const { jugadas, marcas, ilegal } = tablero;
   const [girado, setGirado] = useState(false);
@@ -60,29 +67,21 @@ export function PaginaProfesor({
   function marcar(nuevas: Marcas) {
     cambiarTablero({ tipo: 'marcar', marcas: nuevas }, { jugadas, marcas: nuevas, ilegal });
   }
-  /** Repetir la misma flecha o casilla la borra. */
   function dibujar(desde: string, hasta: string) {
-    const { flechas, casillas } = marcas;
-    if (desde === hasta) {
-      const quedan = casillas.filter((c) => c !== desde);
-      marcar({ flechas, casillas: quedan.length < casillas.length ? quedan : [...casillas, desde] });
-      return;
-    }
-    const quedan = flechas.filter((f) => f.desde !== desde || f.hasta !== hasta);
-    marcar({
-      casillas,
-      flechas: quedan.length < flechas.length ? quedan : [...flechas, { desde, hasta }].slice(-MAXIMO_FLECHAS),
-    });
+    marcar(alternarDibujo(marcas, desde, hasta));
   }
 
   const herramientas = (
     <>
       <nav className="herramientas" aria-label="Herramientas">
-        <button aria-pressed={!enProblemas} onClick={() => setEnProblemas(false)}>
+        <button aria-pressed={herramienta === 'tablero'} onClick={() => setHerramienta('tablero')}>
           Tablero
         </button>
-        <button aria-pressed={enProblemas} onClick={() => setEnProblemas(true)}>
+        <button aria-pressed={herramienta === 'problemas'} onClick={() => setHerramienta('problemas')}>
           Problemas
+        </button>
+        <button aria-pressed={herramienta === 'versus'} onClick={() => setHerramienta('versus')}>
+          VS
         </button>
       </nav>
       {problema === 'preparando' && (
@@ -94,21 +93,50 @@ export function PaginaProfesor({
     </>
   );
 
+  if (versus && armandoTras !== versus.ronda.numero) {
+    return (
+      <VersusProfesor
+        versus={versus}
+        estudiantes={estudiantes}
+        conectado={conectado}
+        pedir={pedir}
+        alPrepararOtra={() => setArmandoTras(versus.ronda.numero)}
+        alVolver={() => setHerramienta('tablero')}
+        alSalir={alSalir}
+      />
+    );
+  }
   if (problema && problema !== 'preparando') {
     return (
-      <Marco quien="Profesor" avatar="profesor" alSalir={alSalir} conVeredicto>
+      <Marco quien="Profesor" avatar="profesor" alSalir={alSalir} distribucion="con-veredicto">
         <RondaProfesor
           key={problema.numero}
           ronda={problema}
           turno={turno}
           estudiantes={estudiantes}
           pedir={pedir}
-          alCerrar={() => setEnProblemas(true)}
+          alCerrar={() => setHerramienta('problemas')}
         />
       </Marco>
     );
   }
-  if (enProblemas) {
+  if (versus || herramienta === 'versus') {
+    return (
+      <Marco quien="Profesor" avatar="profesor" alSalir={alSalir} distribucion="lobby">
+        <ArmarPartidas
+          ajustes={ajustes}
+          setAjustes={setAjustes}
+          estudiantes={estudiantes}
+          conectado={conectado}
+          pedir={pedir}
+          alCancelar={versus ? () => setArmandoTras(null) : undefined}
+        >
+          {!versus && herramientas}
+        </ArmarPartidas>
+      </Marco>
+    );
+  }
+  if (herramienta === 'problemas') {
     return (
       <Marco quien="Profesor" avatar="profesor" alSalir={alSalir}>
         <PrepararProblema

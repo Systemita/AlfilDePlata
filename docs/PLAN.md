@@ -11,8 +11,8 @@ Se trabaja punto por punto: el dueño prueba cada avance, pide cambios y solo se
 | 3 | Tablero compartido en vivo y publicación en internet | Hecho |
 | 4 | Levantar la mano y permiso para mover | Hecho |
 | 5 | Avatares graciosos de piezas | Hecho |
-| 6 | Modo problemas: entre todos y contrarreloj | Por aprobar |
-| 7 | Modo VS con reglas completas y reloj | Pendiente |
+| 6 | Modo problemas: entre todos y contrarreloj | Hecho |
+| 7 | Modo VS con reglas completas y reloj | Por aprobar |
 | 8 | Revisión final y clase de prueba | Pendiente |
 
 ## Requisitos acordados
@@ -50,9 +50,15 @@ Se trabaja punto por punto: el dueño prueba cada avance, pide cambios y solo se
 - Más adelante: "rey de los problemas", con este mismo sistema. Faltan sus reglas.
 
 **VS**
-- Hasta dos partidas a la vez, ambas visibles en la pantalla del profesor. Solo mueven los dos jugadores y el profesor.
-- Reglas completas y reloj programado por el profesor.
-- Se permite hacer una jugada ilegal: se para el reloj y se bloquea el tablero, menos para el profesor, que elige entre sumar tiempo, perdonar o finalizar. Finalizar solo está disponible desde la segunda ilegal.
+- Juega toda la clase a la vez, con el mismo reloj para todos: minutos por jugador y segundos por jugada.
+- Emparejamiento al azar, a mano o híbrido (unas parejas a mano y el resto sorteado). Las blancas siempre se sortean. El sorteo evita repetir rival y descanso.
+- *Lobby*: están quien queda sin pareja, quien llega con la ronda empezada (espera a la siguiente) y quienes van terminando. Solo miran: partidas de dos en dos, con adelante y atrás.
+- El profesor ve las partidas igual y abre una con un clic: pausar, deshacer, dibujar (solo en pausa, para no ayudar a nadie), corregir relojes y terminar. Puede pausar todas.
+- *Jugada ilegal*: se para el reloj y la pantalla del profesor salta sola a esa partida. Elige sumar tiempo al rival (2 minutos, se puede cambiar), perdonar (no cuenta) o finalizar (desde la segunda). Si hay otra mientras tanto, ese tablero se pone gris con un aviso y se atiende con «Siguiente tablero».
+- Los jugadores pueden rendirse y pedir tablas.
+- Si se acaba el tiempo pierde ese jugador, salvo que al rival solo le quede el rey: tablas.
+- Si un jugador pierde la conexión, su reloj sigue y el profesor lo ve.
+- Al terminar todas, la clase ve los resultados y el profesor elige «Nueva ronda» o «Volver a la clase».
 
 ## Alojamiento
 
@@ -62,5 +68,4 @@ Cada subida a `main` vuelve a publicar la app y corta la clase un momento: no su
 
 ## Supuestos por confirmar al llegar a cada punto
 
-- VS: el tiempo extra es para el rival (2 minutos, en una variable) y las ilegales se cuentan por jugador.
-- VS: cada observador elige qué partida mirar.
+Ninguno por ahora.

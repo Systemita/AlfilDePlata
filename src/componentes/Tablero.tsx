@@ -15,6 +15,8 @@ const CORONACIONES: { pieza: PiezaCoronacion; nombre: string }[] = [
 ];
 
 interface Props {
+  /** Distinto en cada tablero si hay varios a la vista. */
+  id?: string;
   juego: Chess;
   ultima?: Jugada;
   girado: boolean;
@@ -44,6 +46,7 @@ function posicionConIlegal(juego: Chess, { desde, hasta }: Jugada) {
 }
 
 export function Tablero({
+  id = 'clase',
   juego,
   ultima,
   girado,
@@ -131,7 +134,8 @@ export function Tablero({
     <div className="tablero">
       <Chessboard
         options={{
-          id: 'clase',
+          // La biblioteca lo usa como selector CSS: tiene que empezar por una letra.
+          id: `tablero-${id}`,
           position: ilegal ? posicionConIlegal(juego, ilegal) : juego.fen(),
           boardOrientation: girado ? 'black' : 'white',
           squareStyles: estilos,

@@ -116,6 +116,75 @@ export type PeticionProblema =
   | { tipo: 'mostrarSolucion' }
   | { tipo: 'cerrarProblema' };
 
+export type Color = 'w' | 'b';
+export type Puntos = '1-0' | '0-1' | '½-½';
+
+export interface JugadorVisible {
+  nombre: string;
+  avatar: IdAvatar;
+  conectado: boolean;
+  /** Tiempo que le quedaba al enviar el aviso. */
+  restanteMs: number;
+  /** Jugadas ilegales que cuentan: las perdonadas no. */
+  ilegales: number;
+}
+
+export interface PartidaVisible {
+  id: string;
+  jugadores: Record<Color, JugadorVisible>;
+  tablero: EstadoTablero;
+  /** De quién corre el reloj; null si está parado. */
+  corre: Color | null;
+  pausada: boolean;
+  /** Quién pidió tablas y espera respuesta. */
+  pideTablas: Color | null;
+  resultado: { puntos: Puntos; motivo: string } | null;
+}
+
+export interface VersusVisible {
+  /** Cambia con cada ronda. */
+  numero: number;
+  partidas: string[];
+  /** La partida que juega o jugó quien mira. */
+  mia: { id: string; color: Color } | null;
+  /** Partidas con una jugada ilegal por resolver, en orden de llegada. */
+  ilegales: string[];
+  /** De esas, la que el profesor está atendiendo. */
+  atendiendo: string | null;
+  terminada: boolean;
+}
+
+export type AccionPartida =
+  | { tipo: 'pausar'; pausada: boolean }
+  | { tipo: 'reloj'; color: Color; segundos: number }
+  | { tipo: 'ilegal'; decision: 'tiempo' | 'perdonar' | 'finalizar'; segundos: number }
+  | { tipo: 'terminar'; puntos: Puntos }
+  | { tipo: 'mover'; jugada: Jugada; numero: number }
+  | { tipo: 'deshacer' }
+  | { tipo: 'marcar'; marcas: Marcas };
+
+/** Las del profesor. */
+export type PeticionVersus =
+  | {
+      tipo: 'empezarVersus';
+      /** Parejas hechas a mano, por id de estudiante. */
+      parejas: [string, string][];
+      /** Si los demás se emparejan al azar o esperan en el Lobby. */
+      sortearResto: boolean;
+      minutos: number;
+      segundos: number;
+    }
+  | { tipo: 'cerrarVersus' }
+  | { tipo: 'pausarTodas'; pausadas: boolean }
+  | { tipo: 'atender'; id: string }
+  | { tipo: 'dirigirPartida'; id: string; accion: AccionPartida };
+
+/** Las de cada jugador, siempre sobre su propia partida. */
+export type PeticionJugador =
+  | { tipo: 'jugar'; jugada: Jugada; numero: number }
+  | { tipo: 'rendirse' }
+  | { tipo: 'tablas'; que: 'pedir' | 'aceptar' | 'rechazar' };
+
 /** Peticiones que cambian el tablero de la clase. */
 export type PeticionTablero =
   /** `numero` es cuántas jugadas había al mover: evita mover sobre una posición que ya cambió. */
@@ -131,6 +200,8 @@ export type Peticion =
   | { tipo: 'reanudar'; pase: string }
   | { tipo: 'salir' }
   | PeticionProblema
+  | PeticionVersus
+  | PeticionJugador
   /** `numero` es cuántas jugadas había al mover. */
   | { tipo: 'resolver'; jugada: Jugada; numero: number }
   | { tipo: 'mano'; levantada: boolean }
@@ -150,6 +221,8 @@ export type Aviso =
   | { tipo: 'tablero'; tablero: EstadoTablero }
   | { tipo: 'problema'; problema: EstadoProblema }
   | { tipo: 'problemas'; lista: Problema[] }
+  | { tipo: 'versus'; versus: VersusVisible | null }
+  | { tipo: 'partida'; partida: PartidaVisible }
   | { tipo: 'turno'; turno: TurnoVisible | null }
   | { tipo: 'mano'; levantada: boolean }
   /** La sesión terminó por decisión del servidor. */

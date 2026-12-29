@@ -38,6 +38,11 @@ export class TableroClase {
     return { jugadas: [...this.jugadas], marcas: this.marcas, ilegal: this.ilegal };
   }
 
+  /** Solo para consultar. */
+  get posicion() {
+    return this.juego;
+  }
+
   get detenido() {
     return this.ilegal !== null;
   }

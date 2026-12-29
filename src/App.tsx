@@ -4,6 +4,7 @@ import { AccesoProfesor } from './componentes/AccesoProfesor.tsx';
 import { Entrada } from './componentes/Entrada.tsx';
 import { PaginaEstudiante } from './componentes/PaginaEstudiante.tsx';
 import { ProblemaEstudiante } from './componentes/ProblemaEstudiante.tsx';
+import { VersusEstudiante } from './componentes/VersusEstudiante.tsx';
 import { PaginaProfesor } from './componentes/PaginaProfesor.tsx';
 
 export function App() {
@@ -13,6 +14,7 @@ export function App() {
     mano,
     tablero,
     cambiarTablero,
+    versus,
     problema,
     problemas,
     estudiantes,
@@ -31,6 +33,7 @@ export function App() {
       return (
         <PaginaProfesor
           tablero={tablero}
+          versus={versus}
           problema={problema}
           problemas={problemas}
           turno={turno}
@@ -43,6 +46,18 @@ export function App() {
             setAccesoProfesor(false);
             salir();
           }}
+        />
+      );
+    }
+    if (sesion && versus) {
+      return (
+        <VersusEstudiante
+          nombre={sesion.nombre}
+          avatar={sesion.avatar}
+          versus={versus}
+          conectado={conectado}
+          pedir={pedir}
+          alSalir={salir}
         />
       );
     }
