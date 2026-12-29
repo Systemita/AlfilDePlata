@@ -42,7 +42,7 @@ Se trabaja punto por punto: el dueño prueba cada avance, pide cambios y solo se
 **Problemas**
 - El profesor pega el FEN y pulsa «Agregar movimiento»: hace en el tablero la jugada correcta y la respuesta del rival, tantas veces como quiera. Cada problema lleva un tema.
 - Puede dejar varios listos y habilitarlos después. No se guardan: los prepara en cada clase y duran mientras el servidor siga encendido.
-- Con «Avisar a la clase», los estudiantes ven un tablero vacío y «Preparando problema».
+- Con «Avisar a la clase», los estudiantes ven el tablero en su posición inicial, oscurecido, con «Preparando problema» en grande en el centro.
 - Solo vale la jugada indicada. Con cualquier otra, aunque sea legal o dé mate, sale una X debajo del tablero y la pieza regresa. Al preparar, se avisa al profesor si hay otro mate.
 - La solución nunca se envía a los estudiantes hasta que el profesor la muestra.
 - *Entre todos*: mismo tablero, levantando la mano; todos ven la X. Se puede reintentar mientras dure el permiso.

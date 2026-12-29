@@ -80,6 +80,9 @@ form .aviso { min-height: 24px; margin-block: 6px 10px; }
 /* Se reserva el sitio de la X para que se vea sin bajar la página. */
 .clase main.con-veredicto { grid-template-columns: minmax(0, calc(100dvh - 190px)) minmax(290px, 400px); }
 .clase main.con-veredicto:not(:has(aside)) { grid-template-columns: minmax(0, calc(100dvh - 190px)); }
+.preparando { position: relative; }
+.preparando .tablero { filter: grayscale(.6) brightness(.5); pointer-events: none; }
+.preparando h1 { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; color: #fff; font-size: clamp(38px, 9vmin, 88px); text-align: center; text-shadow: 0 3px 14px #000, 0 0 4px #000; }
 .veredicto { min-height: 58px; margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 12px; font: 700 22px/1.15 var(--titulo); text-align: center; }
 .veredicto b { font: 900 54px/1 'Montserrat', system-ui, sans-serif; }
 .veredicto .mal { color: var(--error); animation: golpe .35s; }

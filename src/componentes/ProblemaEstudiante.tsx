@@ -11,7 +11,7 @@ import { TablaRonda } from './TablaRonda.tsx';
 import { Tablero } from './Tablero.tsx';
 import { TableroProblema } from './TableroProblema.tsx';
 
-export const TABLERO_VACIO = new Chess('8/8/8/8/8/8/8/8 w - - 0 1', { skipValidation: true });
+const POSICION_INICIAL = new Chess();
 
 interface Props {
   nombre: string;
@@ -38,11 +38,9 @@ export function ProblemaEstudiante(props: Props) {
   if (problema === 'preparando') {
     return (
       <Marco quien={nombre} avatar={avatar} alSalir={alSalir} conVeredicto>
-        <div>
-          <Tablero juego={TABLERO_VACIO} girado={false} />
-          <h1 className="veredicto" role="status">
-            Preparando problema…
-          </h1>
+        <div className="preparando">
+          <Tablero juego={POSICION_INICIAL} girado={false} />
+          <h1 role="status">Preparando problema…</h1>
         </div>
       </Marco>
     );

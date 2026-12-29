@@ -1,12 +1,14 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { Chess } from 'chess.js';
 import { MINUTOS_CONTRARRELOJ } from '../../compartido/ajustes.ts';
 import { enEspanol, reproducir } from '../../compartido/partida.ts';
 import { LARGO_MAXIMO_TEMA, leerFen, otrosMates, TEMAS } from '../../compartido/problemas.ts';
 import type { Jugada, ModoProblema, Peticion, Problema } from '../../compartido/protocolo.ts';
 import type { Pedir } from '../conexion/useSesion.ts';
 import { ListaJugadas } from './ListaJugadas.tsx';
-import { TABLERO_VACIO } from './ProblemaEstudiante.tsx';
 import { Tablero } from './Tablero.tsx';
+
+const TABLERO_VACIO = new Chess('8/8/8/8/8/8/8/8 w - - 0 1', { skipValidation: true });
 
 /** Lo que el profesor tiene a medio preparar. */
 export interface Borrador {
