@@ -3,11 +3,26 @@ import { useSesion } from './conexion/useSesion.ts';
 import { AccesoProfesor } from './componentes/AccesoProfesor.tsx';
 import { Entrada } from './componentes/Entrada.tsx';
 import { PaginaEstudiante } from './componentes/PaginaEstudiante.tsx';
+import { ProblemaEstudiante } from './componentes/ProblemaEstudiante.tsx';
 import { PaginaProfesor } from './componentes/PaginaProfesor.tsx';
 
 export function App() {
-  const { sesion, turno, mano, tablero, cambiarTablero, estudiantes, companeros, conectado, reanudando, motivo, pedir, salir } =
-    useSesion();
+  const {
+    sesion,
+    turno,
+    mano,
+    tablero,
+    cambiarTablero,
+    problema,
+    problemas,
+    estudiantes,
+    companeros,
+    conectado,
+    reanudando,
+    motivo,
+    pedir,
+    salir,
+  } = useSesion();
   const [accesoProfesor, setAccesoProfesor] = useState(false);
 
   function pantalla() {
@@ -16,6 +31,8 @@ export function App() {
       return (
         <PaginaProfesor
           tablero={tablero}
+          problema={problema}
+          problemas={problemas}
           turno={turno}
           cambiarTablero={cambiarTablero}
           conectado={conectado}
@@ -26,6 +43,21 @@ export function App() {
             setAccesoProfesor(false);
             salir();
           }}
+        />
+      );
+    }
+    if (sesion && problema) {
+      return (
+        <ProblemaEstudiante
+          nombre={sesion.nombre}
+          avatar={sesion.avatar}
+          companeros={companeros}
+          problema={problema}
+          turno={turno}
+          mano={mano}
+          conectado={conectado}
+          pedir={pedir}
+          alSalir={salir}
         />
       );
     }

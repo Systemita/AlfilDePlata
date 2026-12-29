@@ -12,7 +12,7 @@ import {
 const esCasilla = (valor: unknown): valor is string => typeof valor === 'string' && /^[a-h][1-8]$/.test(valor);
 
 /** Copia solo los datos esperados; devuelve null si algo no es válido. */
-function leerJugada(valor: Partial<Jugada> | undefined): Jugada | null {
+export function leerJugada(valor: Partial<Jugada> | undefined): Jugada | null {
   const { desde, hasta, corona } = valor ?? {};
   if (!esCasilla(desde) || !esCasilla(hasta)) return null;
   if (corona === undefined) return { desde, hasta };

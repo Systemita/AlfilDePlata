@@ -8,18 +8,23 @@ import {
   type Estudiante,
   type Jugada,
   type Marcas,
+  type Problema,
 } from '../../compartido/protocolo.ts';
-import type { CambiarTablero, Pedir, TurnoLocal } from '../conexion/useSesion.ts';
+import type { CambiarTablero, Pedir, ProblemaLocal, TurnoLocal } from '../conexion/useSesion.ts';
 import { AvisoTurno } from './AvisoTurno.tsx';
 import { CambiarClaves } from './CambiarClaves.tsx';
 import { Estado } from './Estado.tsx';
 import { ListaEstudiantes } from './ListaEstudiantes.tsx';
 import { ListaJugadas } from './ListaJugadas.tsx';
 import { Marco } from './Marco.tsx';
+import { BORRADOR_VACIO, PrepararProblema } from './PrepararProblema.tsx';
+import { RondaProfesor } from './RondaProfesor.tsx';
 import { Tablero } from './Tablero.tsx';
 
 interface Props {
   tablero: EstadoTablero;
+  problema: ProblemaLocal;
+  problemas: Problema[];
   turno: TurnoLocal | null;
   cambiarTablero: CambiarTablero;
   conectado: boolean;
@@ -28,7 +33,19 @@ interface Props {
   alSalir: () => void;
 }
 
-export function PaginaProfesor({ tablero, turno, cambiarTablero, conectado, estudiantes, pedir, alSalir }: Props) {
+export function PaginaProfesor({
+  tablero,
+  problema,
+  problemas,
+  turno,
+  cambiarTablero,
+  conectado,
+  estudiantes,
+  pedir,
+  alSalir,
+}: Props) {
+  const [enProblemas, setEnProblemas] = useState(false);
+  const [borrador, setBorrador] = useState(BORRADOR_VACIO);
   const { jugadas, marcas, ilegal } = tablero;
   const [girado, setGirado] = useState(false);
   const [dibujando, setDibujando] = useState(false);
@@ -58,6 +75,57 @@ export function PaginaProfesor({ tablero, turno, cambiarTablero, conectado, estu
     });
   }
 
+  const herramientas = (
+    <>
+      <nav className="herramientas" aria-label="Herramientas">
+        <button aria-pressed={!enProblemas} onClick={() => setEnProblemas(false)}>
+          Tablero
+        </button>
+        <button aria-pressed={enProblemas} onClick={() => setEnProblemas(true)}>
+          Problemas
+        </button>
+      </nav>
+      {problema === 'preparando' && (
+        <div className="turno">
+          <span role="status">La clase ve «Preparando problema»</span>
+          <button onClick={() => void pedir({ tipo: 'prepararProblema', preparando: false })}>Quitar</button>
+        </div>
+      )}
+    </>
+  );
+
+  if (problema && problema !== 'preparando') {
+    return (
+      <Marco quien="Profesor" avatar="profesor" alSalir={alSalir} conVeredicto>
+        <RondaProfesor
+          key={problema.numero}
+          ronda={problema}
+          turno={turno}
+          estudiantes={estudiantes}
+          pedir={pedir}
+          alCerrar={() => setEnProblemas(true)}
+        />
+      </Marco>
+    );
+  }
+  if (enProblemas) {
+    return (
+      <Marco quien="Profesor" avatar="profesor" alSalir={alSalir}>
+        <PrepararProblema
+          borrador={borrador}
+          setBorrador={setBorrador}
+          problemas={problemas}
+          preparando={problema === 'preparando'}
+          conectado={conectado}
+          pedir={pedir}
+          herramientas={herramientas}
+        >
+          <ListaEstudiantes estudiantes={estudiantes} pedir={pedir} conPermisos={false} />
+        </PrepararProblema>
+      </Marco>
+    );
+  }
+
   const sinCambios = (jugadas.length === 0 && !ilegal) || !conectado;
   return (
     <Marco quien="Profesor" avatar="profesor" alSalir={alSalir}>
@@ -73,6 +141,7 @@ export function PaginaProfesor({ tablero, turno, cambiarTablero, conectado, estu
         alDibujar={conectado ? dibujar : undefined}
       />
       <aside>
+        {herramientas}
         <Estado juego={juego} ilegal={ilegal} />
         <AvisoTurno turno={turno} />
         <div className="controles">
@@ -95,7 +164,7 @@ export function PaginaProfesor({ tablero, turno, cambiarTablero, conectado, estu
             Reiniciar
           </button>
         </div>
-        <ListaEstudiantes estudiantes={estudiantes} pedir={pedir} />
+        <ListaEstudiantes estudiantes={estudiantes} pedir={pedir} conPermisos={problema === null} />
         <section>
           <h2>Flechas</h2>
           <div className="controles">

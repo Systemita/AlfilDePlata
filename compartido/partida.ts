@@ -3,9 +3,9 @@ import { Chess, type Square } from 'chess.js';
 
 import type { Jugada } from './protocolo.ts';
 
-/** Reconstruye la partida desde el inicio, para conservar el historial (tablas por repetición). */
-export function reproducir(jugadas: readonly Jugada[]): Chess {
-  const juego = new Chess();
+/** Reconstruye la partida desde el inicio, o desde la posición dada, para conservar el historial (tablas por repetición). */
+export function reproducir(jugadas: readonly Jugada[], fen?: string): Chess {
+  const juego = new Chess(fen);
   for (const jugada of jugadas) aplicar(juego, jugada);
   return juego;
 }

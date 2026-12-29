@@ -5,3 +5,6 @@ export const SEGUNDOS_PERMISO = 30;
 
 /** Segundos que suma el botón de más tiempo. */
 export const SEGUNDOS_EXTRA = 30;
+
+/** Tiempo que se propone al preparar un contrarreloj. */
+export const MINUTOS_CONTRARRELOJ = 3;

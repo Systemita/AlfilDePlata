@@ -7,7 +7,14 @@ import type { Pedir } from '../conexion/useSesion.ts';
 
 const TIEMPO_PARA_CONFIRMAR_MS = 4000;
 
-export function ListaEstudiantes({ estudiantes, pedir }: { estudiantes: Estudiante[]; pedir: Pedir }) {
+interface Props {
+  estudiantes: Estudiante[];
+  pedir: Pedir;
+  /** Sin permisos cuando no hay un tablero en el que mueva uno solo. */
+  conPermisos?: boolean;
+}
+
+export function ListaEstudiantes({ estudiantes, pedir, conPermisos = true }: Props) {
   const [porSacar, setPorSacar] = useState<string | null>(null);
   const [error, setError] = useState('');
   const manos = estudiantes.filter((e) => e.mano).length;
@@ -71,9 +78,11 @@ export function ListaEstudiantes({ estudiantes, pedir }: { estudiantes: Estudian
                   </button>
                 </>
               ) : (
-                <button onClick={() => enviar({ tipo: 'darPermiso', id })} aria-label={`Dar permiso a ${nombre}`}>
-                  Dar permiso
-                </button>
+                conPermisos && (
+                  <button onClick={() => enviar({ tipo: 'darPermiso', id })} aria-label={`Dar permiso a ${nombre}`}>
+                    Dar permiso
+                  </button>
+                )
               )}
               <button
                 className={porSacar === id ? 'peligro' : 'secundario'}

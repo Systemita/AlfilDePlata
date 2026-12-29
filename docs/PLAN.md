@@ -10,8 +10,8 @@ Se trabaja punto por punto: el dueño prueba cada avance, pide cambios y solo se
 | 2 | Acceso con nombre y contraseña, entrada del profesor | Hecho |
 | 3 | Tablero compartido en vivo y publicación en internet | Hecho |
 | 4 | Levantar la mano y permiso para mover | Hecho |
-| 5 | Avatares graciosos de piezas | Por aprobar |
-| 6 | Modo problemas: entre todos y contrarreloj | Pendiente |
+| 5 | Avatares graciosos de piezas | Hecho |
+| 6 | Modo problemas: entre todos y contrarreloj | Por aprobar |
 | 7 | Modo VS con reglas completas y reloj | Pendiente |
 | 8 | Revisión final y clase de prueba | Pendiente |
 
@@ -40,9 +40,14 @@ Se trabaja punto por punto: el dueño prueba cada avance, pide cambios y solo se
 - Una jugada ilegal del estudiante se marca en rojo, para su tiempo y bloquea el tablero hasta que el profesor la deshace. No se le muestran las casillas posibles, para que piense.
 
 **Problemas**
-- El profesor pone la posición en FEN y las jugadas correctas. Hay temas: mate en 1, clavada, ataque doble, etc.
-- El profesor elige el modo: *entre todos* (mismo tablero, levantando la mano) o *contrarreloj* (un tablero para cada estudiante y tabla de los más rápidos).
-- Más adelante: "rey de los problemas".
+- El profesor pega el FEN y pulsa «Agregar movimiento»: hace en el tablero la jugada correcta y la respuesta del rival, tantas veces como quiera. Cada problema lleva un tema.
+- Puede dejar varios listos y habilitarlos después. No se guardan: los prepara en cada clase y duran mientras el servidor siga encendido.
+- Con «Avisar a la clase», los estudiantes ven un tablero vacío y «Preparando problema».
+- Solo vale la jugada indicada. Con cualquier otra, aunque sea legal o dé mate, sale una X debajo del tablero y la pieza regresa. Al preparar, se avisa al profesor si hay otro mate.
+- La solución nunca se envía a los estudiantes hasta que el profesor la muestra.
+- *Entre todos*: mismo tablero, levantando la mano; todos ven la X. Se puede reintentar mientras dure el permiso.
+- *Contrarreloj*: un tablero para cada uno y el tiempo que ponga el profesor. Quien llega tarde juega con lo que quede. Termina al acabarse el tiempo, al resolverlo todos o cuando lo decide el profesor. La tabla ordena por tiempo; los estudiantes la ven al final.
+- Más adelante: "rey de los problemas", con este mismo sistema. Faltan sus reglas.
 
 **VS**
 - Hasta dos partidas a la vez, ambas visibles en la pantalla del profesor. Solo mueven los dos jugadores y el profesor.
@@ -57,6 +62,5 @@ Cada subida a `main` vuelve a publicar la app y corta la clase un momento: no su
 
 ## Supuestos por confirmar al llegar a cada punto
 
-- Contrarreloj: el profesor pone el límite, el reloj empieza a la vez para todos, se puede reintentar y la tabla muestra tiempo y errores.
 - VS: el tiempo extra es para el rival (2 minutos, en una variable) y las ilegales se cuentan por jugador.
 - VS: cada observador elige qué partida mirar.

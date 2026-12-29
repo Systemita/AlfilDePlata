@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useRefresco } from './useRefresco.ts';
 import type { TurnoLocal } from '../conexion/useSesion.ts';
 import { Avatar } from './Avatar.tsx';
 
@@ -7,15 +7,7 @@ const segundos = (turno: TurnoLocal) =>
 
 /** Quién tiene permiso para mover y cuánto tiempo le queda. */
 export function AvisoTurno({ turno }: { turno: TurnoLocal | null }) {
-  const [, refrescar] = useState(0);
-  const corre = turno !== null && !turno.pausado;
-
-  useEffect(() => {
-    if (!corre) return;
-    const reloj = setInterval(() => refrescar((n) => n + 1), 200);
-    return () => clearInterval(reloj);
-  }, [corre]);
-
+  useRefresco(turno !== null && !turno.pausado);
   if (!turno) return null;
   return (
     <div className={turno.esTuyo ? 'turno tuyo' : 'turno'}>

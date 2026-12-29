@@ -60,6 +60,62 @@ export const SIN_MARCAS: Marcas = { flechas: [], casillas: [] };
 export const TABLERO_INICIAL: EstadoTablero = { jugadas: [], marcas: SIN_MARCAS, ilegal: null };
 export const MAXIMO_FLECHAS = 40;
 
+/** Solo lo ve el profesor: las jugadas son la solución, alternando la correcta y la respuesta del rival. */
+export interface Problema {
+  id: string;
+  tema: string;
+  fen: string;
+  jugadas: Jugada[];
+  usado: boolean;
+}
+
+export type ModoProblema = 'todos' | 'contrarreloj';
+
+export interface FilaTabla {
+  nombre: string;
+  avatar: IdAvatar;
+  /** Jugadas correctas hechas. */
+  aciertos: number;
+  errores: number;
+  /** Lo que tardó en resolverlo; null si no lo ha resuelto. */
+  tiempoMs: number | null;
+}
+
+/** Un problema en marcha, como lo ve cada pantalla. */
+export interface RondaVisible {
+  /** Cambia con cada problema habilitado. */
+  numero: number;
+  modo: ModoProblema;
+  tema: string;
+  fen: string;
+  /** Jugadas ya hechas en el tablero de esta pantalla. */
+  jugadas: Jugada[];
+  errores: number;
+  /** El último intento, si fue incorrecto. */
+  fallo: { quien: string; jugada: string } | null;
+  resuelto: boolean;
+  terminado: boolean;
+  conSolucion: boolean;
+  /** Solo en contrarreloj. */
+  restanteMs: number | null;
+  /** En contrarreloj: el profesor la ve siempre; los estudiantes, al terminar. */
+  tabla: FilaTabla[] | null;
+  /** Cuántas jugadas correctas hay que hacer. */
+  porHacer: number;
+}
+
+export type EstadoProblema = 'preparando' | RondaVisible | null;
+
+export type PeticionProblema =
+  | { tipo: 'prepararProblema'; preparando: boolean }
+  /** Con `id` reemplaza uno ya guardado. */
+  | { tipo: 'guardarProblema'; id?: string; tema: string; fen: string; jugadas: Jugada[] }
+  | { tipo: 'borrarProblema'; id: string }
+  | { tipo: 'habilitarProblema'; id: string; modo: ModoProblema; minutos: number }
+  | { tipo: 'terminarProblema' }
+  | { tipo: 'mostrarSolucion' }
+  | { tipo: 'cerrarProblema' };
+
 /** Peticiones que cambian el tablero de la clase. */
 export type PeticionTablero =
   /** `numero` es cuántas jugadas había al mover: evita mover sobre una posición que ya cambió. */
@@ -74,6 +130,9 @@ export type Peticion =
   | { tipo: 'entrarProfesor'; clave: string }
   | { tipo: 'reanudar'; pase: string }
   | { tipo: 'salir' }
+  | PeticionProblema
+  /** `numero` es cuántas jugadas había al mover. */
+  | { tipo: 'resolver'; jugada: Jugada; numero: number }
   | { tipo: 'mano'; levantada: boolean }
   | { tipo: 'darPermiso'; id: string }
   | { tipo: 'quitarPermiso' }
@@ -83,12 +142,14 @@ export type Peticion =
 
 export type Sesion = { papel: 'estudiante'; nombre: string; avatar: IdAvatar; pase: string } | { papel: 'profesor'; pase: string };
 
-export type Respuesta = { ok: true; sesion?: Sesion } | { ok: false; error: string };
+export type Respuesta = { ok: true; sesion?: Sesion; id?: string } | { ok: false; error: string };
 
 export type Aviso =
   | { tipo: 'estudiantes'; lista: Estudiante[] }
   | { tipo: 'companeros'; lista: Companero[] }
   | { tipo: 'tablero'; tablero: EstadoTablero }
+  | { tipo: 'problema'; problema: EstadoProblema }
+  | { tipo: 'problemas'; lista: Problema[] }
   | { tipo: 'turno'; turno: TurnoVisible | null }
   | { tipo: 'mano'; levantada: boolean }
   /** La sesión terminó por decisión del servidor. */

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { Chess } from 'chess.js';
 import { enEspanol } from '../../compartido/partida.ts';
 
-export function ListaJugadas({ juego, ayuda }: { juego: Chess; ayuda: string }) {
+export function ListaJugadas({ juego, ayuda, titulo = 'Jugadas' }: { juego: Chess; ayuda: string; titulo?: string }) {
   const lista = useRef<HTMLOListElement>(null);
   const notacion = juego.history().map(enEspanol);
   const filas = Array.from({ length: Math.ceil(notacion.length / 2) }, (_, i) => notacion.slice(i * 2, i * 2 + 2));
@@ -13,7 +13,7 @@ export function ListaJugadas({ juego, ayuda }: { juego: Chess; ayuda: string }) 
 
   return (
     <section>
-      <h2>Jugadas</h2>
+      <h2>{titulo}</h2>
       {filas.length === 0 ? (
         <p>{ayuda}</p>
       ) : (

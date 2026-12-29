@@ -77,6 +77,37 @@ form .aviso { min-height: 24px; margin-block: 6px 10px; }
 .clase header button:hover { background: var(--fondo); }
 .clase main { flex: 1; display: grid; grid-template-columns: minmax(0, calc(100dvh - 120px)) minmax(290px, 400px); justify-content: center; align-items: start; gap: 24px; padding: 24px max(16px, 2.5vw); }
 .tablero { position: relative; width: 100%; border: 10px solid #5a3014; border-radius: 10px; background: #5a3014; box-shadow: inset 0 0 0 2px #c98f52, 0 6px 18px rgb(0 0 0 / 25%); touch-action: manipulation; }
+/* Se reserva el sitio de la X para que se vea sin bajar la página. */
+.clase main.con-veredicto { grid-template-columns: minmax(0, calc(100dvh - 190px)) minmax(290px, 400px); }
+.clase main.con-veredicto:not(:has(aside)) { grid-template-columns: minmax(0, calc(100dvh - 190px)); }
+.veredicto { min-height: 58px; margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 12px; font: 700 22px/1.15 var(--titulo); text-align: center; }
+.veredicto b { font: 900 54px/1 'Montserrat', system-ui, sans-serif; }
+.veredicto .mal { color: var(--error); animation: golpe .35s; }
+.veredicto .bien { color: #146c2e; }
+@keyframes golpe { 0% { transform: scale(.3); } 60% { transform: scale(1.25); } }
+.herramientas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.herramientas button:not([aria-pressed='true']) { background: var(--fondo); color: var(--verde); }
+.turno button { flex: none; }
+.clase aside .campo { margin: 0; }
+.clase aside .campo input { min-height: 46px; }
+.fen { font-family: ui-monospace, Consolas, monospace; font-size: 14px; }
+.indicacion { padding: 10px 14px; border-radius: 8px; background: var(--texto); color: #fff; font-weight: 700; }
+.modos { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+.modos legend { padding: 0; margin-bottom: 4px; font-weight: 700; }
+.modos label { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.modos input[type='radio'] { width: 20px; height: 20px; margin: 0; accent-color: var(--verde); }
+.modos input[type='number'] { width: 80px; min-height: 44px; padding: 6px 10px; border: 2px solid var(--borde-campo); border-radius: 8px; }
+.problemas { list-style: none; display: grid; }
+.problemas li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--linea); }
+.problemas li:last-child { border: 0; }
+.problemas span { flex: 1 1 100%; display: grid; line-height: 1.25; overflow-wrap: anywhere; }
+.problemas button { flex: 1 1 auto; padding-inline: 10px; font-size: 14px; }
+.tabla { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.tabla th { padding: 4px; font-size: 14px; text-align: right; }
+.tabla td { padding: 6px 4px; border-top: 1px solid var(--linea); text-align: right; }
+.tabla :is(th, td):nth-child(-n + 2) { text-align: left; }
+.tabla td > div { display: flex; align-items: center; gap: 8px; font-weight: 700; overflow-wrap: anywhere; }
+.tabla .yo { background: #fff3bf; }
 .clase aside { align-self: stretch; display: flex; flex-direction: column; gap: 14px; padding: 20px; border: 1px solid var(--linea); border-radius: 10px; }
 .clase aside section { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--linea); }
 .estado { font: 700 24px/1.15 var(--titulo); }
@@ -121,6 +152,7 @@ form .aviso { min-height: 24px; margin-block: 6px 10px; }
   .clase header .logo { width: 40px; }
   .clase header strong { font-size: 20px; }
   .clase main { grid-template-columns: minmax(0, max(420px, 100dvh - 330px)); gap: 12px; padding: 8px; align-content: start; }
+  .clase main.con-veredicto, .clase main.con-veredicto:not(:has(aside)) { grid-template-columns: minmax(0, max(420px, 100dvh - 400px)); }
   .tablero { border-width: 5px; }
   .clase aside { padding: 14px; }
   .estudiantes { max-height: none; }
@@ -129,4 +161,4 @@ form .aviso { min-height: 24px; margin-block: 6px 10px; }
   /* En el teléfono el escudo basta: así cabe el nombre del estudiante. */
   .clase header strong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

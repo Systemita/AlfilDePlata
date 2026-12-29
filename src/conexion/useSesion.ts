@@ -3,6 +3,8 @@ import {
   TABLERO_INICIAL,
   type Companero,
   type EstadoTablero,
+  type Problema,
+  type RondaVisible,
   type Estudiante,
   type Peticion,
   type PeticionTablero,
@@ -29,6 +31,9 @@ const pase = {
 
 /** `hasta` es el momento en que se acaba, según el reloj de esta pantalla (performance.now). */
 export type TurnoLocal = TurnoVisible & { hasta: number };
+/** `hasta`: cuándo se acaba el contrarreloj, según el reloj de esta pantalla. */
+export type RondaLocal = RondaVisible & { hasta: number };
+export type ProblemaLocal = 'preparando' | RondaLocal | null;
 /** Cambia el tablero de la clase y lo muestra ya, sin esperar al servidor. */
 export type CambiarTablero = (peticion: PeticionTablero, anticipado: EstadoTablero) => void;
 export type Pedir = (peticion: Peticion) => Promise<Respuesta>;
@@ -42,6 +47,8 @@ export function useSesion() {
   const [motivo, setMotivo] = useState('');
   const [tablero, setTablero] = useState<EstadoTablero>(TABLERO_INICIAL);
   const [turno, setTurno] = useState<TurnoLocal | null>(null);
+  const [problema, setProblema] = useState<ProblemaLocal>(null);
+  const [problemas, setProblemas] = useState<Problema[]>([]);
   const [mano, setMano] = useState(false);
   const huboCorte = useRef(false);
   const confirmado = useRef<EstadoTablero>(TABLERO_INICIAL);
@@ -72,6 +79,10 @@ export function useSesion() {
           else if (aviso.tipo === 'companeros') setCompaneros(aviso.lista);
           else if (aviso.tipo === 'turno') {
             setTurno(aviso.turno && { ...aviso.turno, hasta: performance.now() + aviso.turno.restanteMs });
+          } else if (aviso.tipo === 'problemas') setProblemas(aviso.lista);
+          else if (aviso.tipo === 'problema') {
+            const p = aviso.problema;
+            setProblema(typeof p === 'object' && p ? { ...p, hasta: performance.now() + (p.restanteMs ?? 0) } : p);
           } else if (aviso.tipo === 'mano') setMano(aviso.levantada);
           else if (aviso.tipo === 'tablero') {
             confirmado.current = aviso.tablero;
@@ -106,5 +117,20 @@ export function useSesion() {
     cerrar('');
   }, [cerrar]);
 
-  return { sesion, turno, mano, tablero, cambiarTablero, estudiantes, companeros, conectado, reanudando, motivo, pedir, salir };
+  return {
+    sesion,
+    turno,
+    mano,
+    tablero,
+    cambiarTablero,
+    problema,
+    problemas,
+    estudiantes,
+    companeros,
+    conectado,
+    reanudando,
+    motivo,
+    pedir,
+    salir,
+  };
 }
